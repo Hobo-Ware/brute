@@ -3,11 +3,12 @@ import { immutable, assets, prerendered } from '$app/manifest';
 import { version } from '$app/env';
 
 const CACHE = `brute-${version}`;
-const PRECACHE = [...immutable, ...assets, ...prerendered].map((file) => file.path);
-const SHELL = 'index.html';
+const scope = () => self.registration.scope;
+const toUrl = (path: string) => new URL(path, scope()).href;
 
 self.addEventListener('install', (event) => {
-	event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));
+	const files = [...immutable, ...assets, ...prerendered].map((file) => toUrl(file.path));
+	event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([...new Set(files)])));
 });
 
 self.addEventListener('activate', (event) => {
@@ -26,15 +27,16 @@ self.addEventListener('message', (event) => {
 });
 
 async function respond(request: Request): Promise<Response> {
-	const url = new URL(request.url);
 	const cache = await caches.open(CACHE);
-	const path = url.pathname.replace(/^\//, '');
+	const url = new URL(request.url);
+	url.search = '';
+	url.hash = '';
 
-	const cached = (await cache.match(path)) ?? (await cache.match(request, { ignoreSearch: true }));
+	const cached = await cache.match(url.href);
 	if (cached) return cached;
 
 	if (request.mode === 'navigate') {
-		const page = (await cache.match(`${path}.html`)) ?? (await cache.match(SHELL));
+		const page = (await cache.match(`${url.href}.html`)) ?? (await cache.match(toUrl('')));
 		if (page) return page;
 	}
 

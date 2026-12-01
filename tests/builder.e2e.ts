@@ -3,7 +3,9 @@ import { cardNames, longPressDrag, newRoutine } from './helpers.ts';
 
 const four = ['Back Squat', 'Bench Press', 'Barbell Row', 'Plank'];
 
-test('build a routine from 4 picked exercises, reorder, snap a superset, unlink it', async ({ page }) => {
+test('build a routine from 4 picked exercises, reorder, snap a superset, unlink it', async ({
+	page
+}) => {
 	await newRoutine(page, 'Full body', four);
 	expect(await cardNames(page)).toEqual(four);
 	await page.screenshot({ path: 'test-results/shots/builder-4.png' });
@@ -88,7 +90,9 @@ test('every drag action also works through the card menu', async ({ page }) => {
 	await expect(page.locator('.bracket')).toContainText('Push-Up');
 });
 
-test('a custom exercise with a Cyrillic name stays in the library after a reload', async ({ page }) => {
+test('a custom exercise with a Cyrillic name stays in the library after a reload', async ({
+	page
+}) => {
 	await newRoutine(page, 'Ноги', ['Back Squat']);
 	await page.getByRole('button', { name: '+ Add exercise' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Add exercises' });
