@@ -4,7 +4,6 @@
 	import { defaultsForEquipment, newCustomExercise } from '../model/factory.ts';
 	import {
 		EQUIPMENT_GROUPS,
-		EQUIPMENT_LABELS,
 		MUSCLES,
 		STEPS_G,
 		type Equipment,
@@ -15,6 +14,16 @@
 		type SideMode
 	} from '../model/types.ts';
 	import { formatKg } from './format.ts';
+	import {
+		equipmentLabel,
+		exerciseName,
+		groupLabel,
+		locale,
+		modeLabel,
+		muscleLabel,
+		sideLabel,
+		t
+	} from '../i18n/index.svelte.ts';
 	import { edgeFade } from './edgeFade.ts';
 
 	interface Props {
@@ -28,7 +37,7 @@
 
 	let {
 		open = $bindable(),
-		title = 'Add exercises',
+		title,
 		multi = true,
 		muscle = null,
 		onpick,
@@ -60,17 +69,16 @@
 		}
 	});
 
-	const MODE_LABELS: Record<Mode, string> = {
-		weight_reps: 'Weight and reps',
-		bodyweight_max: 'Reps to failure',
-		timed_hold: 'Timed hold',
-		duration: 'Minutes'
-	};
-	const SIDE_LABELS: Record<SideMode, string> = {
-		both: 'Both',
-		each_leg: 'Each leg',
-		each_arm: 'Each arm'
-	};
+	const MODES: Mode[] = ['weight_reps', 'bodyweight_max', 'timed_hold', 'duration'];
+	const SIDES: SideMode[] = ['both', 'each_leg', 'each_arm'];
+	const EQUIPMENT: Equipment[] = [
+		'barbell',
+		'dumbbell',
+		'kettlebell',
+		'machine',
+		'cable',
+		'bodyweight'
+	];
 
 	const results = $derived.by(() => {
 		const q = query.trim().toLocaleLowerCase();
@@ -80,8 +88,17 @@
 		return app.exercises
 			.filter((e) => !muscleFilter || e.muscle === muscleFilter)
 			.filter((e) => !members || members.includes(e.equipment))
-			.filter((e) => !q || e.name.toLocaleLowerCase().includes(q))
-			.sort((a, b) => Number(b.custom) - Number(a.custom) || a.name.localeCompare(b.name));
+			.filter(
+				(e) =>
+					!q ||
+					e.name.toLocaleLowerCase().includes(q) ||
+					exerciseName(e).toLocaleLowerCase().includes(q)
+			)
+			.sort(
+				(a, b) =>
+					Number(b.custom) - Number(a.custom) ||
+					exerciseName(a).localeCompare(exerciseName(b), locale())
+			);
 	});
 
 	function toggle(e: Exercise) {
@@ -145,7 +162,7 @@
 	}
 </script>
 
-<Sheet bind:open {title} tall>
+<Sheet bind:open title={title ?? t('lib.addTitle')} tall>
 	{#if creating}
 		<form
 			class="custom"
@@ -155,12 +172,12 @@
 			}}
 		>
 			<label class="field">
-				<span>Name</span>
+				<span>{t('lib.name')}</span>
 				<!-- svelte-ignore a11y_autofocus -->
 				<input class="input" bind:value={draftName} maxlength="60" autofocus required />
 			</label>
 			<fieldset>
-				<legend class="eyebrow">Muscle group</legend>
+				<legend class="eyebrow">{t('lib.muscle')}</legend>
 				<div class="wrap">
 					{#each MUSCLES as m (m.id)}
 						<button
@@ -172,79 +189,82 @@
 								setEquipment(draftEquipment);
 							}}
 						>
-							{m.label}
+							{muscleLabel(m.id)}
 						</button>
 					{/each}
 				</div>
 			</fieldset>
 			<fieldset>
-				<legend class="eyebrow">Equipment</legend>
+				<legend class="eyebrow">{t('lib.equipment')}</legend>
 				<div class="wrap">
-					{#each Object.entries(EQUIPMENT_LABELS) as [id, label] (id)}
+					{#each EQUIPMENT as id (id)}
 						<button
 							type="button"
 							class="chip"
 							aria-pressed={draftEquipment === id}
-							onclick={() => setEquipment(id as Equipment)}
+							onclick={() => setEquipment(id)}
 						>
-							{label}
+							{equipmentLabel(id)}
 						</button>
 					{/each}
 				</div>
 			</fieldset>
 			<div class="grid2">
 				<label class="field">
-					<span>Mode</span>
+					<span>{t('lib.mode')}</span>
 					<select class="input" bind:value={draftMode}>
-						{#each Object.entries(MODE_LABELS) as [id, label] (id)}
-							<option value={id}>{label}</option>
+						{#each MODES as id (id)}
+							<option value={id}>{modeLabel(id)}</option>
 						{/each}
 					</select>
 				</label>
 				<label class="field">
-					<span>Sides</span>
+					<span>{t('lib.sides')}</span>
 					<select class="input" bind:value={draftSide}>
-						{#each Object.entries(SIDE_LABELS) as [id, label] (id)}
-							<option value={id}>{label}</option>
+						{#each SIDES as id (id)}
+							<option value={id}>{sideLabel(id)}</option>
 						{/each}
 					</select>
 				</label>
 			</div>
 			<label class="field">
-				<span>Weight step</span>
+				<span>{t('lib.step')}</span>
 				<select class="input" bind:value={draftStep}>
 					{#each STEPS_G as step (step)}
-						<option value={step}>{formatKg(step)} kg</option>
+						<option value={step}>{t('fmt.kg', { n: formatKg(step) })}</option>
 					{/each}
 				</select>
 			</label>
 			<div class="row-actions">
-				<button type="button" class="btn ghost" onclick={() => (creating = false)}>Back</button>
+				<button type="button" class="btn ghost" onclick={() => (creating = false)}>
+					{t('lib.back')}
+				</button>
 				<button type="submit" class="btn primary" disabled={!draftName.trim()}>
-					Save exercise
+					{t('lib.saveExercise')}
 				</button>
 			</div>
 		</form>
 	{:else if editing}
 		<div class="custom">
-			<h3>{editing.name}</h3>
+			<h3>{exerciseName(editing)}</h3>
 			<p class="muted">
-				{MUSCLES.find((m) => m.id === editing!.muscle)?.label} · {EQUIPMENT_LABELS[
-					editing.equipment
-				]}
-				· {MODE_LABELS[editing.mode]}
+				{muscleLabel(editing.muscle)} · {equipmentLabel(editing.equipment)} · {modeLabel(
+					editing.mode
+				)}
 			</p>
 			<label class="field">
-				<span>Weight step</span>
+				<span>{t('lib.step')}</span>
 				<select class="input" bind:value={editing.stepG}>
 					{#each STEPS_G as step (step)}
-						<option value={step}>{formatKg(step)} kg</option>
+						<option value={step}>{t('fmt.kg', { n: formatKg(step) })}</option>
 					{/each}
 				</select>
 			</label>
 			<div class="row-actions">
-				<button type="button" class="btn ghost" onclick={() => (editing = null)}>Back</button>
-				<button type="button" class="btn primary" onclick={saveEdit}>Save</button>
+				<button type="button" class="btn ghost" onclick={() => (editing = null)}>
+					{t('lib.back')}
+				</button>
+				<button type="button" class="btn primary" onclick={saveEdit}>{t('lib.save')}</button>
 			</div>
 		</div>
 	{:else}
@@ -252,11 +272,11 @@
 			<input
 				class="input search"
 				type="search"
-				placeholder="Search exercises"
-				aria-label="Search exercises"
+				placeholder={t('lib.search')}
+				aria-label={t('lib.search')}
 				bind:value={query}
 			/>
-			<div class="scroller" role="group" aria-label="Muscle group" {@attach edgeFade}>
+			<div class="scroller" role="group" aria-label={t('lib.muscle')} {@attach edgeFade}>
 				{#each MUSCLES as m (m.id)}
 					<button
 						type="button"
@@ -264,11 +284,11 @@
 						aria-pressed={muscleFilter === m.id}
 						onclick={() => (muscleFilter = muscleFilter === m.id ? null : m.id)}
 					>
-						{m.label}
+						{muscleLabel(m.id)}
 					</button>
 				{/each}
 			</div>
-			<div class="scroller" role="group" aria-label="Equipment" {@attach edgeFade}>
+			<div class="scroller" role="group" aria-label={t('lib.equipment')} {@attach edgeFade}>
 				{#each EQUIPMENT_GROUPS as g (g.id)}
 					<button
 						type="button"
@@ -276,7 +296,7 @@
 						aria-pressed={groupFilter === g.id}
 						onclick={() => (groupFilter = groupFilter === g.id ? null : g.id)}
 					>
-						{g.label}
+						{groupLabel(g.id)}
 					</button>
 				{/each}
 			</div>
@@ -287,7 +307,7 @@
 					<span class="plus" aria-hidden="true">
 						<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
 					</span>
-					<span class="name">Custom exercise</span>
+					<span class="name">{t('lib.customRow')}</span>
 				</button>
 			</li>
 			{#each results as e (e.id)}
@@ -302,16 +322,16 @@
 						<span class="check" class:on={n !== -1} aria-hidden="true">
 							{n !== -1 ? n + 1 : ''}
 						</span>
-						<span class="name">{e.name}</span>
+						<span class="name">{exerciseName(e)}</span>
 						<span class="meta">
-							{EQUIPMENT_LABELS[e.equipment]}{e.custom ? ' · custom' : ''}{browse
-								? ` · ${formatKg(e.stepG)} kg step`
+							{equipmentLabel(e.equipment)}{e.custom ? ` · ${t('lib.custom')}` : ''}{browse
+								? ` · ${t('lib.stepMeta', { kg: formatKg(e.stepG) })}`
 								: ''}
 						</span>
 					</button>
 				</li>
 			{:else}
-				<li class="empty muted">No exercises match. Try another filter or add a custom one.</li>
+				<li class="empty muted">{t('lib.empty')}</li>
 			{/each}
 		</ul>
 	{/if}
@@ -323,9 +343,7 @@
 				disabled={picked.length === 0}
 				onclick={confirm}
 			>
-				{picked.length === 0
-					? 'Pick exercises'
-					: `Add ${picked.length} exercise${picked.length === 1 ? '' : 's'}`}
+				{picked.length === 0 ? t('lib.pick') : t('lib.add', { count: picked.length })}
 			</button>
 		{/if}
 	{/snippet}

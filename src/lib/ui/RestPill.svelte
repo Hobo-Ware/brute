@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { clock } from './format.ts';
+	import { t } from '../i18n/index.svelte.ts';
 
 	interface Props {
 		seconds: number;
@@ -17,14 +18,14 @@
 			type="button"
 			class="part"
 			onclick={onedit}
-			aria-label={`${superset ? 'Rest after superset' : 'Rest'} ${clock(seconds)}, change`}
+			aria-label={t(superset ? 'rest.pillSuperset' : 'rest.pill', { time: clock(seconds) })}
 		>
 			<span aria-hidden="true">⏱</span>
 			<span>{clock(seconds)}</span>
 		</button>
 		{#if onlink}
 			<span class="dot" aria-hidden="true"></span>
-			<button type="button" class="part" onclick={onlink} aria-label="Link as superset">
+			<button type="button" class="part" onclick={onlink} aria-label={t('rest.link')}>
 				<svg viewBox="0 0 24 24" aria-hidden="true">
 					<path
 						d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"

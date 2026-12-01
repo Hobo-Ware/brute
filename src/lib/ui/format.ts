@@ -1,9 +1,10 @@
-import { formatKg } from '../engine/progression.ts';
+import { dayMonth, shortDate } from '../i18n/dates.ts';
+import { formatKg, formatNumber, t } from '../i18n/index.svelte.ts';
 
-export { formatKg };
+export { formatKg, shortDate, dayMonth };
 
 export function kgLabel(grams: number | null): string {
-	return grams === null || grams === 0 ? '-' : `${formatKg(grams)} kg`;
+	return grams === null || grams === 0 ? '-' : t('fmt.kg', { n: formatKg(grams) });
 }
 
 export function clock(totalSec: number): string {
@@ -16,22 +17,27 @@ export function repsLabel(min: number | null, max: number | null): string {
 	return max !== null && max !== min ? `${min}-${max}` : String(min);
 }
 
+export function minutesText(min: number): string {
+	return t('fmt.min', { n: min });
+}
+
+export function secondsText(sec: number): string {
+	return t('fmt.sec', { n: sec });
+}
+
 export function duration(ms: number): string {
 	const min = Math.max(0, Math.round(ms / 60000));
-	if (min < 60) return `${min} min`;
-	return `${Math.floor(min / 60)} h ${min % 60} min`;
+	if (min < 60) return minutesText(min);
+	return t('fmt.hours', { h: Math.floor(min / 60), m: min % 60 });
+}
+
+export function tonnesParts(grams: number): [string, string] {
+	const kg = grams / 1000;
+	return kg >= 10000
+		? [formatNumber(kg / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), t('unit.t')]
+		: [formatNumber(Math.round(kg)), t('unit.kg')];
 }
 
 export function tonnes(grams: number): string {
-	const kg = grams / 1000;
-	return kg >= 10000 ? `${(kg / 1000).toFixed(1)} t` : `${Math.round(kg).toLocaleString('en')} kg`;
-}
-
-export function shortDate(day: string): string {
-	const [y, m, d] = day.split('-').map(Number);
-	return new Date(y, m - 1, d).toLocaleDateString('en', {
-		weekday: 'short',
-		day: 'numeric',
-		month: 'short'
-	});
+	return tonnesParts(grams).join(' ');
 }

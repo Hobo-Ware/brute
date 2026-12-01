@@ -3,7 +3,9 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/state/app.svelte.ts';
-	import { localDay, setOverride, setUsual, weekStart, WEEKDAY_LONG } from '#lib/state/dates.ts';
+	import { localDay, setOverride, setUsual, weekStart } from '#lib/state/dates.ts';
+	import { weekdayName } from '#lib/i18n/dates.ts';
+	import { cap, t } from '#lib/i18n/index.svelte.ts';
 	import { canDrop, movePlan, weekView, type DayInfo } from '#lib/state/plan.ts';
 	import { setsDone, volumeG } from '#lib/workout/flow.ts';
 	import WeekStrip from '#lib/ui/WeekStrip.svelte';
@@ -11,7 +13,7 @@
 	import HomeMenu from '#lib/ui/HomeMenu.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import { cardTitle, targetSummary } from '#lib/ui/cardText.ts';
-	import { duration, shortDate, tonnes } from '#lib/ui/format.ts';
+	import { dayMonth, duration, tonnesParts } from '#lib/ui/format.ts';
 
 	let now = $state(new Date());
 	let selected = $state(localDay(new Date()));
@@ -30,9 +32,8 @@
 	const day = $derived(days.find((d) => d.day === selected) ?? days[0]);
 	const routine = $derived(day.routineId ? app.routineMap.get(day.routineId) : undefined);
 	const lookup = (id: string) => app.exercise(id);
-	const range = $derived(
-		`${shortDate(days[0].day).split(', ')[1] ?? ''} - ${shortDate(days[6].day).split(', ')[1] ?? ''}`
-	);
+	const range = $derived(`${dayMonth(days[0].day)} - ${dayMonth(days[6].day)}`);
+	const volume = $derived(day.finished ? tonnesParts(volumeG(day.finished, lookup)) : ['', '']);
 	const reminder = $derived(app.exportReminderDue(now));
 
 	function pickDay(d: DayInfo) {
@@ -61,25 +62,30 @@
 
 <header class="top">
 	<div>
-		<h1>This week</h1>
+		<h1>{t('home.title')}</h1>
 		<p class="range muted">{range}</p>
 	</div>
-	<button type="button" class="icon-btn menu" aria-label="Menu" onclick={() => (menuOpen = true)}>
+	<button
+		type="button"
+		class="icon-btn menu"
+		aria-label={t('home.menu')}
+		onclick={() => (menuOpen = true)}
+	>
 		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
 	</button>
 </header>
 
 {#if app.activeSession}
 	<a class="resume card" href={resolve('/workout')} style:--accent={app.activeSession.color}>
-		<span class="eyebrow">Workout in progress</span>
+		<span class="eyebrow">{t('home.inProgress')}</span>
 		<strong>{app.activeSession.routineName}</strong>
-		<span class="go" aria-hidden="true">Resume →</span>
+		<span class="go" aria-hidden="true">{t('home.resume')}</span>
 	</a>
 {/if}
 
 {#if reminder}
 	<button type="button" class="reminder" onclick={() => (menuOpen = true)}>
-		It's been a while since your last backup. Export one from the menu.
+		{t('home.backupReminder')}
 	</button>
 {/if}
 
@@ -87,40 +93,44 @@
 
 <section class="preview card" style:--accent={day.finished?.color ?? routine?.color ?? '#E6E0D6'}>
 	<header class="ph">
-		<span class="eyebrow">{WEEKDAY_LONG[day.index]}{day.today ? ' · today' : ''}</span>
+		<span class="eyebrow">
+			{day.today
+				? t('home.dayToday', { day: cap(weekdayName(day.index, 'long')) })
+				: cap(weekdayName(day.index, 'long'))}
+		</span>
 		<h2>
 			{#if day.finished}
 				{day.finished.routineName}
 			{:else if routine}
-				{routine.name || 'Untitled routine'}
+				{routine.name || t('home.untitled')}
 			{:else}
-				Rest day
+				{t('home.rest')}
 			{/if}
 		</h2>
-		{#if day.missed}<span class="badge">missed</span>{/if}
-		{#if day.finished}<span class="badge done">done ✓</span>{/if}
+		{#if day.missed}<span class="badge">{t('home.missed')}</span>{/if}
+		{#if day.finished}<span class="badge done">{t('home.done')}</span>{/if}
 	</header>
 
 	{#if day.finished}
 		{@const s = day.finished}
 		<dl class="stats">
 			<div>
-				<dt>Time</dt>
+				<dt>{t('stat.time')}</dt>
 				<dd>{duration(Date.parse(s.finishedAt ?? s.startedAt) - Date.parse(s.startedAt))}</dd>
 			</div>
 			<div>
-				<dt>Sets</dt>
+				<dt>{t('stat.sets')}</dt>
 				<dd>{setsDone(s)}</dd>
 			</div>
 			<div>
-				<dt>Volume</dt>
+				<dt>{t('stat.volume')}</dt>
 				<dd>
-					{tonnes(volumeG(s, lookup)).split(' ')[0]}
-					<small>{tonnes(volumeG(s, lookup)).split(' ')[1]}</small>
+					{volume[0]}
+					<small>{volume[1]}</small>
 				</dd>
 			</div>
 		</dl>
-		<a class="btn" href={resolve(`/summary?id=${s.id}`)}>See summary</a>
+		<a class="btn" href={resolve(`/summary?id=${s.id}`)}>{t('home.seeSummary')}</a>
 	{:else if routine}
 		<ol class="exercises">
 			{#each routine.blocks as block (block.id)}
@@ -131,13 +141,13 @@
 							<span class="ex-meta">
 								{card.target
 									? targetSummary(card.target, app.exercise(card.target.exerciseId))
-									: 'pick one'}
+									: t('home.pickOne')}
 							</span>
 						</div>
 					{/each}
 				</li>
 			{:else}
-				<li class="muted">This routine has no cards yet.</li>
+				<li class="muted">{t('home.noCards')}</li>
 			{/each}
 		</ol>
 		<button
@@ -146,26 +156,28 @@
 			disabled={!!app.activeSession || routine.blocks.length === 0}
 			onclick={() => start(routine.id)}
 		>
-			Start workout
+			{t('home.start')}
 		</button>
 		<div class="row pair">
 			{#if !day.past}
 				<button type="button" class="btn" onclick={() => (planOpen = true)}>
-					<span aria-hidden="true">⇄</span> Swap
+					<span aria-hidden="true">⇄</span>
+					{t('home.swap')}
 				</button>
 			{/if}
 			{#if days.some((d) => canDrop(day, d))}
 				<button type="button" class="btn" onclick={() => (moveOpen = true)}>
-					<span aria-hidden="true">→</span> Move day
+					<span aria-hidden="true">→</span>
+					{t('home.moveDay')}
 				</button>
 			{/if}
 		</div>
 	{:else}
-		<p class="muted">Nothing planned. Rest up, or pick something.</p>
+		<p class="muted">{t('home.nothing')}</p>
 		<div class="row">
 			{#if !day.past}
 				<button type="button" class="btn primary" onclick={() => (planOpen = true)}>
-					Pick a routine
+					{t('home.pickRoutine')}
 				</button>
 			{/if}
 		</div>
@@ -179,25 +191,25 @@
 		disabled={!!app.activeSession}
 		onclick={() => (startOpen = true)}
 	>
-		Start a different routine
+		{t('home.startOther')}
 	</button>
 {/if}
 
 <RoutinePicker
 	bind:open={planOpen}
-	title={`Plan ${WEEKDAY_LONG[day.index]}`}
+	title={t('home.planTitle', { day: cap(weekdayName(day.index, 'long')) })}
 	withScope
 	allowRest={!!routine}
 	onpick={plan}
 />
 <RoutinePicker
 	bind:open={startOpen}
-	title="Start a workout"
+	title={t('home.startTitle')}
 	onpick={(id: string | null) => id && start(id)}
 />
 <HomeMenu bind:open={menuOpen} />
 
-<Sheet bind:open={moveOpen} title="Move to">
+<Sheet bind:open={moveOpen} title={t('home.moveTitle')}>
 	<div class="moves">
 		{#each days.filter((d) => canDrop(day, d)) as target (target.day)}
 			<button
@@ -208,9 +220,12 @@
 					moveOpen = false;
 				}}
 			>
-				{WEEKDAY_LONG[target.index]}{target.routineId
-					? ` (swap with ${app.routineMap.get(target.routineId)?.name ?? ''})`
-					: ''}
+				{target.routineId
+					? t('home.swapWith', {
+							day: cap(weekdayName(target.index, 'long')),
+							name: app.routineMap.get(target.routineId)?.name ?? ''
+						})
+					: cap(weekdayName(target.index, 'long'))}
 			</button>
 		{/each}
 	</div>

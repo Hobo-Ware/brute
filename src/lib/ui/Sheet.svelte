@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { t } from '../i18n/index.svelte.ts';
 
 	interface Props {
 		open: boolean;
@@ -57,7 +58,9 @@
 	<div class="panel">
 		<header>
 			<h2>{title}</h2>
-			<button type="button" class="icon-btn" aria-label="Close" onclick={dismiss}>✕</button>
+			<button type="button" class="icon-btn" aria-label={t('sheet.close')} onclick={dismiss}>
+				✕
+			</button>
 		</header>
 		<div class="body">
 			{#if open || closing}

@@ -39,6 +39,18 @@ phone is locked.
 - With "reduce motion" on, replace confetti, the POW burst and spring effects
   with short fades.
 
+### Languages
+
+The interface comes in English and Russian. It follows the device language
+(the first English or Russian entry of `navigator.languages`; anything else
+gives English). There is no language picker in v1. Dates, weekdays and numbers
+use the active locale, and `<html lang>` matches it. The 95 built-in exercise
+names have Russian display names; exercise ids, stored data and backups stay
+English, so they work across both languages. Custom exercise names are never
+translated. The rating sounds PRRR, Prr, Grr and GRRR, "DONE!", "POW!" and the
+name BRUTE stay as they are. Russian text runs longer, so every screen must
+still fit at 360px wide.
+
 ## 3. Navigation
 
 A bottom bar with two tabs:

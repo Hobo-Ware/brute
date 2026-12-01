@@ -1,14 +1,15 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { t } from '../i18n/index.svelte.ts';
 
 	const tabs = [
-		{ href: resolve('/'), label: 'This week', icon: 'week' },
-		{ href: resolve('/routines'), label: 'Routines', icon: 'routines' }
+		{ href: resolve('/'), label: 'tab.week', icon: 'week' },
+		{ href: resolve('/routines'), label: 'tab.routines', icon: 'routines' }
 	] as const;
 </script>
 
-<nav class="tabbar" aria-label="Main">
+<nav class="tabbar" aria-label={t('nav.main')}>
 	<div class="bar">
 		{#each tabs as tab (tab.href)}
 			{@const current = page.url.pathname === tab.href}
@@ -22,7 +23,7 @@
 						<rect x="4" y="14" width="16" height="7" rx="3" />
 					{/if}
 				</svg>
-				<span>{tab.label}</span>
+				<span>{t(tab.label)}</span>
 			</a>
 		{/each}
 	</div>
