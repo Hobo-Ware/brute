@@ -2,12 +2,27 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "brute",
 	"account_id": "e0a868a848871902edb69a5122dbb36f",
+	"main": "src/worker/index.ts",
 	"compatibility_date": "2026-11-01",
+	"compatibility_flags": ["nodejs_compat"],
 	"assets": {
 		"directory": "./build",
 		"not_found_handling": "single-page-application",
-		"html_handling": "drop-trailing-slash"
+		"html_handling": "drop-trailing-slash",
+		"run_worker_first": ["/api/*"]
 	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "brute",
+			"database_id": "78f19dce-7b0a-4619-b675-7b7000aa980c",
+			"migrations_dir": "migrations"
+		}
+	],
+	"vars": { "AUTH_URL": "https://brute.hoboware.dev" },
+	"ratelimits": [
+		{ "name": "SIGNUP_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
+	],
 	"routes": [{ "pattern": "brute.hoboware.dev", "custom_domain": true }],
 	"observability": { "enabled": false }
 }
