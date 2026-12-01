@@ -1,0 +1,10 @@
+private/
+node_modules/
+build/
+.svelte-kit/
+.wrangler/
+test-results/
+playwright-report/
+.env*
+.dev.vars
+.DS_Store
