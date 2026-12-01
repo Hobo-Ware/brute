@@ -65,7 +65,10 @@
 			</div>
 			<div>
 				<dt>Volume</dt>
-				<dd>{tonnes(volumeG(session, lookup))}</dd>
+				<dd>
+					{tonnes(volumeG(session, lookup)).split(' ')[0]}
+					<small>{tonnes(volumeG(session, lookup)).split(' ')[1]}</small>
+				</dd>
 			</div>
 		</dl>
 
@@ -161,6 +164,12 @@
 		font-weight: 900;
 		font-size: 20px;
 		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	dd small {
+		font-size: 0.7em;
+		font-weight: 800;
 	}
 
 	.block {

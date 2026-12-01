@@ -109,7 +109,10 @@
 			</div>
 			<div>
 				<dt>Volume</dt>
-				<dd>{tonnes(volumeG(s, lookup))}</dd>
+				<dd>
+					{tonnes(volumeG(s, lookup)).split(' ')[0]}
+					<small>{tonnes(volumeG(s, lookup)).split(' ')[1]}</small>
+				</dd>
 			</div>
 		</dl>
 		<a class="btn" href={resolve(`/summary?id=${s.id}`)}>See summary</a>
@@ -359,6 +362,12 @@
 		margin: 2px 0 0;
 		font-weight: 800;
 		font-size: 18px;
+		white-space: nowrap;
+	}
+
+	dd small {
+		font-size: 0.7em;
+		font-weight: 800;
 	}
 
 	.row {
