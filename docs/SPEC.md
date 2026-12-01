@@ -1,0 +1,486 @@
+# liftpop - build spec (v1)
+
+A fun, colorful gym tracker. You plan your week, build routines as cards,
+tick off sets on the gym floor, and the app tells you what to lift next time.
+
+This spec is the source of truth. "Must" means v1 does not ship without it.
+
+## 1. Product decisions
+
+| Topic | Decision |
+| --- | --- |
+| Platform | Installable web app (PWA), phone first. Android Chrome is the main target, iOS Safari must also work. |
+| Data | Stored only on the device. No accounts, no server, no analytics. |
+| Offline | Everything works with no network after the first load. |
+| Backup | Export and import one JSON file. |
+| Units | Kilograms only. |
+| Language | English interface. Names and notes accept any script, including Cyrillic. |
+| Theme | Light only. |
+| Week | Monday to Sunday, in the device's time zone. |
+| License | GPL-3.0-or-later. |
+
+**Not in v1:** accounts, sync, sharing, nutrition, body measurements, warm-up
+sets, pounds, dark theme, translated interface, charts, notifications while the
+phone is locked.
+
+## 2. Look and feel
+
+- Playful, colorful, tactile. Soft pop with a light neo-brutalist edge.
+- Warm off-white background `#FAF8F5`, cards with a 20px radius, crisp
+  borders, bold type. It must never look like a spreadsheet.
+- Every routine has its own accent color, used on its calendar pill, cards,
+  buttons and confetti. Offer at least 8 colors, including coral, mint and lilac.
+- Text on every accent color must pass WCAG AA contrast.
+- Fonts are bundled with the app (they must work offline) and include Cyrillic.
+- Gym-floor use: tap targets of at least 48px, one-handed reach, steppers
+  (`-` / `+`) for weight and reps, no typing needed during a workout.
+- Layout is designed for a 360 to 430px wide screen. Wider screens show the
+  same column, centered.
+- With "reduce motion" on, replace confetti and spring effects with short fades.
+
+## 3. Navigation
+
+A bottom bar with two tabs:
+
+1. **This week** (home)
+2. **Routines** (builder and exercise library)
+
+A small menu on the home screen holds backup, restore and the goal banner text.
+
+## 4. This week
+
+- A strip of 7 days, current week only. No month view.
+- A planned day shows a pill with the routine's name and color.
+- A finished day shows a check. A past planned day with no workout shows
+  "missed".
+- Tap a day to preview its exercises below the strip, with a large
+  **Start workout** button.
+- Tap an empty day to pick a routine for it.
+- Any routine can be started on any day.
+
+### Planning rules
+
+- There is a **usual week**: a repeating map of weekday to routine (or rest).
+- Dragging a pill to another day changes **this week only**. Next week follows
+  the usual week again.
+- When choosing a routine for a day, offer "This week" (default) or
+  "Every week".
+- One routine per day. Dropping a pill on a planned day swaps the two.
+- A finished workout cannot be moved. Nothing can be dropped on a finished day.
+- A missed pill can be dragged to today or a later day.
+
+## 5. Routine builder
+
+A routine has a name (free text), an accent color and an ordered list of
+blocks. A block is one exercise card or one superset.
+
+### Adding exercises
+
+1. Tap **+ Add exercise**.
+2. Filter by muscle group: Glutes, Hamstrings, Quads, Back, Chest, Shoulders,
+   Arms, Core, Grip, Cardio.
+3. Filter by equipment: Free weights (barbell, dumbbell, kettlebell),
+   Machine or cable, Bodyweight.
+4. Select **several** exercises, then tap **Add N exercises**. They land at the
+   end of the routine in the order picked.
+
+A search box is available too. **+ Custom exercise** is always at the top: type
+a name, choose muscle group and equipment type, and it is saved to the library
+for good. Mode, side mode and weight step are pre-filled from the equipment
+type and can be changed.
+
+Ship a premade library of about 80 common exercises that covers every muscle
+group and equipment filter. Each has sensible defaults for all fields in
+section 9.
+
+### Card settings
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| Sets | 1 to 10 | 3 |
+| Reps | one number, or a range such as 10-12 | 10 |
+| Weight | kg per set. "Apply to all" is the default, single sets can differ | empty |
+| Rest between sets | 0:30 to 5:00 in 15s steps | 2:30 |
+| Rest after card | same range, shown as a pill below the card | 2:30 |
+| Priority | star toggle | off |
+| Optional | "bonus" badge | off |
+| Gear chips | Straps (unset / with / without), Belt, Band | unset, off, off |
+| Note | one short line | empty |
+| Side mode | Both, Each leg, Each arm | from library |
+| Lead side | Left first, Right first | Left first |
+| Alternative | one linked exercise with its own sets, reps and weight | none |
+
+- A rep range is stored as `repMin` and `repMax`. One number means both are equal.
+- Turning **Priority** on for a card with one rep number sets the range to
+  `n` to `n+2`. It can be edited. Priority cards glow and show a star.
+
+### Exercise modes
+
+| Mode | A set records | Used for |
+| --- | --- | --- |
+| `weight_reps` | kg and reps | most lifts |
+| `bodyweight_max` | reps, optional added kg | push-ups to failure |
+| `timed_hold` | kg and seconds, with a stopwatch | grip holds |
+| `duration` | minutes, one entry | cardio |
+
+An **open slot** is a card with only a muscle group and a label, such as
+"Back, pick one". The exercise is picked during the workout. Open
+slots are always optional.
+
+### Ordering and supersets
+
+- Long press (200ms) lifts a card: a short vibration, scale to 103%, a soft
+  shadow. Other cards glide out of the way as it moves.
+- Normal cards have a rest pill between them. Tapping the pill edits the time.
+- **Make a superset** in one of two ways:
+  - drag card B onto the **bottom edge** of card A until it snaps, or
+  - tap the **link** button on the rest pill between them.
+- A superset is one colored bracket labeled `SUPERSET`, with no rest inside it
+  and the rest pill below it.
+- A superset holds 2 or more cards. Dragging its header moves the whole block.
+  Cards can be reordered inside it, dragged out, or all unlinked.
+- The snap zone must be clearly shown while dragging, so a plain reorder never
+  creates a superset by accident.
+- Every drag action also has a tap alternative (a card menu with Move up,
+  Move down, Link, Unlink), for accessibility and for tests.
+
+## 6. Active workout
+
+- Start creates a **session**: a copy of the routine with this session's
+  targets. Changing the session never changes the routine unless asked.
+- Every action is saved at once. Closing the app or reloading resumes the
+  session where it was.
+- One session can be active at a time.
+- The screen is kept awake while a workout is open, where the browser supports
+  the Wake Lock API.
+
+### Logging sets
+
+- Each set is a row showing weight and reps, pre-filled with the targets.
+- **Tap the row to mark the set done.** It fills with color from left to right,
+  with a light vibration.
+- Steppers change weight and reps before or after the tap.
+- Tapping a done row again can undo it.
+- **Each leg / each arm:** one row per set, split into `L` and `R` halves, in
+  lead-side order. Each half is tapped and edited on its own. The set is done
+  only when both halves are done. After the first half, show a quiet count-up
+  for switching sides, with no sound and no required wait.
+
+### Rest timer
+
+- A countdown bar appears right below the card being rested.
+- It starts when a set is complete. For split sets, only after **both** sides.
+- Between sets it uses "rest between sets". After a card's last set it uses
+  "rest after card". After the last card there is no timer.
+- In a superset, sets run in rounds (A1, B1, rest, A2, B2, rest). No timer
+  starts inside a round. After each round use the rest below the superset,
+  including between rounds (this is the last card's `restAfterSec`). The "rest between sets" values of the cards inside
+  are not used. If one card has fewer sets, the others continue alone.
+- Buttons: `-15s`, `+15s`, Skip. Completing the next set also ends the timer.
+- Store the **end time**, not a countdown, so the timer is correct after the
+  screen locks or the app is closed.
+- When it ends while the app is on screen: a vibration and a short soft sound.
+  There is a sound off switch. Vibration does nothing where unsupported
+  (including iOS Safari), with no error.
+
+### Rating and the DONE moment
+
+After a card's last set, show a colorful 1 to 5 bar inside the card. It must
+not block or stop the rest timer.
+
+| Rating | Label | Meaning |
+| --- | --- | --- |
+| 1 | Too easy | felt like a warm-up |
+| 2 | Easy | 3 to 4 more reps were possible |
+| 3 | Good | 1 to 2 reps left in the tank |
+| 4 | Hard | barely made it with good form |
+| 5 | Max | all out, or could not finish |
+
+Choosing a rating lights up a large, bouncy **DONE** button. Pressing it must
+feel great:
+
+1. A double vibration (`[30, 60, 30]`).
+2. A burst of confetti in the routine's color, and a checkmark that morphs in.
+3. The card folds into a slim completed strip, for example
+   `✓ Shoulder Press · 10 kg × 12`.
+4. The next card scrolls to the top.
+
+Cards in `duration` mode skip the rating and show DONE directly. A completed
+strip can be opened again to fix sets or the rating.
+
+### On the gym floor
+
+- Cards can be dragged to a new order during the workout (machine taken). This
+  keeps logged sets and the running timer. At the end, offer
+  "Keep this order in the routine".
+- A card with an alternative shows **Swap**. After the first one is done, offer
+  **Do the other one too**.
+- Optional cards can be skipped with no penalty.
+- **Finish workout** is available at any time.
+
+### Summary screen
+
+After the last required card, or on Finish: a colorful summary with duration,
+sets done, total volume, and every upgrade unlocked for next time.
+
+Volume is the sum over done `weight_reps` sets of `kg × reps × implements`.
+`implements` is 2 when the card's load type is "two dumbbells", else 1. For
+split sets, `reps` is left plus right. Other modes do not count.
+
+## 7. Progression engine
+
+This is the heart of the app. Build it as **pure functions** with no UI or
+storage code, covered by the tests in section 8.
+
+### Shared history
+
+Progress is shared between cards, in any routine, that have the same
+**progress key**: exercise, mode, side mode, straps setting, `repMin` and
+`repMax`. So the same lift with the same targets stays in step across routines.
+Lifting with straps and without straps are tracked apart.
+
+The next targets come from whatever is newest for that key: the latest
+session, or the latest hand edit of a weight on any card with that key. After a
+hand edit the goal is `repMin`. An empty weight is never an edit, so a new card
+with no weight picks up the shared progress. A suggestion is only pre-filled,
+and the user can always change it.
+
+### Inputs
+
+- **Goal reps:** the reps aimed for in a session. The first time it is `repMin`.
+- **Score of a set:** its reps, or the **lower** of left and right.
+- **Lifted weight:** what was actually logged. Suggestions start from it.
+- **Hit:** every planned set is done with a score of at least the goal.
+  Anything else in a card that was started is a **miss**.
+- **Top:** every planned set has a score of at least `repMax`.
+- A card that was never started changes nothing and is not a miss.
+- Extra sets beyond the plan are saved but ignored.
+
+### Rules for `weight_reps`, checked in this order
+
+| # | Result | Rating | Next weight | Next goal reps |
+| --- | --- | --- | --- | --- |
+| 1 | Miss | any | same | same |
+| 2 | Hit | 4, 5 or none | same | same |
+| 3 | Hit | 1 | up (normal: 2 steps, priority: 1 step) | `repMin` |
+| 4 | Hit and Top | 2 or 3 | up 1 step | `repMin` |
+| 5 | Hit, not Top, normal card | 2 | up 1 step | `repMin` |
+| 6 | Hit, not Top, priority card | 2 | same | lowest score + 1, at most `repMax` |
+| 7 | Hit, not Top, any card | 3 | same | lowest score + 1, at most `repMax` |
+
+With one rep number, every Hit is also a Top.
+
+- **Step** is the exercise's smallest weight jump: 0.5, 1, 2, 2.5, 4 or 5 kg.
+  Defaults: barbell 2.5, dumbbell 1, machine 2.5, cable 1, kettlebell 4. It is
+  editable per exercise.
+- **Safety cap:** if 2 steps would be more than 20% of the heaviest planned
+  set's lifted weight, use 1 step.
+- The same increase is added to each set's own lifted weight.
+- With no weight logged (empty or 0), suggest no weight change.
+- If the next session has more sets than the last, the extra ones copy the last
+  set. With fewer, use the first ones.
+- **Two misses in a row:** if this session and the one before for the same key
+  were both misses at the same weight, and this rating is 4 or 5, also **offer**
+  one step down. Keep the same weight unless the user accepts.
+- Weights must not drift from floating point math. Store grams as integers.
+
+### Messages on the next card
+
+- Weight up: a badge such as `✨ +2 kg from last time`.
+- Goal up: `✨ Aim for 11 reps`.
+- Miss with one failing set: `🎯 Beat 9 reps on set 3`. With several, name the
+  first. A set that was not done reads `🎯 Finish set 3`.
+- Miss where one side is weaker: `🎯 Bring left up to 10 reps`. This message
+  wins over the set messages.
+- Priority card: `★ Reps and clean form before weight`.
+
+### Other modes
+
+- `bodyweight_max`: no weight suggestion. Show last reps per set and
+  `🎯 Beat 14`.
+- `timed_hold`: no weight suggestion. Show last weight and seconds per set and
+  `🎯 Beat 30s`. There is no goal check.
+- `duration`: show last minutes.
+
+## 8. Required engine tests
+
+Standard card, one dumbbell exercise unless stated. All sets use the same
+weight. These cases must pass exactly.
+
+| # | Setup | Done, rating | Expected next |
+| --- | --- | --- | --- |
+| 1 | normal, 3×12, 10 kg, step 1 | 12/12/12, 1 | 12 kg, goal 12 |
+| 2 | normal, 3×12, 10 kg, step 2 | 12/12/12, 1 | 12 kg, goal 12 (cap) |
+| 3 | normal, 3×12, 10 kg, step 1 | 12/12/12, 2 | 11 kg, goal 12 |
+| 4 | normal, 3×12, 10 kg, step 0.5 | 12/12/12, 3 | 10.5 kg, goal 12 |
+| 5 | normal, 3×12, 10 kg, step 1 | 12/12/12, 4 | 10 kg, goal 12 |
+| 6 | normal, 3×12, 10 kg, step 1 | 12/12/12, 5 | 10 kg, goal 12 |
+| 7 | normal, 3×10, 10 kg, step 1 | 10/10/9, 3 | 10 kg, goal 10, "Beat 9 reps on set 3" |
+| 8 | normal, 3×10, 10 kg, step 1 | 10/10/9, 1 | 10 kg, goal 10 |
+| 9 | normal, 3×10-12, 10 kg, step 1 | 10/10/10, 3 | 10 kg, goal 11 |
+| 10 | normal, 3×10-12, 10 kg, step 1 | 10/10/10, 2 | 11 kg, goal 10 |
+| 11 | priority, 4×10-12, 40 kg, step 2.5, goal 10 | 10/10/10/10, 2 | 40 kg, goal 11 |
+| 12 | priority, 4×10-12, 40 kg, step 2.5 | 10/10/10/10, 1 | 42.5 kg, goal 10 |
+| 13 | priority, 4×10-12, 40 kg, step 2.5, goal 12 | 12/12/12/12, 3 | 42.5 kg, goal 10 |
+| 14 | priority, 4×10-12, 40 kg, step 2.5, goal 12 | 12/12/12/12, 4 | 40 kg, goal 12 |
+| 15 | each leg, 3×10, 14 kg, step 1 | L 8 R 10 on every set, 2 | 14 kg, goal 10, "Bring left up to 10 reps" |
+| 16 | normal, 3×10, 10 kg, step 1 | two sessions in a row 10/10/9, second rated 5 | 10 kg, goal 10, offer 9 kg |
+| 17 | normal, 3×10, 10 kg, step 1 | only 2 sets done, 3 | 10 kg, goal 10, "Finish set 3" |
+| 18 | normal, 3×12, 10 kg, step 1 | 12/12/12, no rating | 10 kg, goal 12 |
+
+Also test: per-set weights each get the same increase, shared history across
+two routines, straps kept apart, a manual edit beating history, and a never
+started card changing nothing.
+
+## 9. Data model
+
+TypeScript names. IDs are strings. Weights are integers in grams.
+
+```ts
+type Muscle = 'glutes' | 'hamstrings' | 'quads' | 'back' | 'chest'
+  | 'shoulders' | 'arms' | 'core' | 'grip' | 'cardio';
+type Equipment = 'barbell' | 'dumbbell' | 'kettlebell' | 'machine'
+  | 'cable' | 'bodyweight';
+type Mode = 'weight_reps' | 'bodyweight_max' | 'timed_hold' | 'duration';
+type SideMode = 'both' | 'each_leg' | 'each_arm';
+type Rating = 1 | 2 | 3 | 4 | 5;
+
+interface Exercise {
+  id: string; name: string; muscle: Muscle; equipment: Equipment;
+  mode: Mode; sideMode: SideMode; load: 'total' | 'two_dumbbells';
+  stepG: number; custom: boolean;
+}
+
+interface PlannedSet { weightG: number | null }
+
+interface Target {
+  exerciseId: string; sets: PlannedSet[];
+  repMin: number | null; repMax: number | null;
+  minutes: number | null; sideMode: SideMode; load: Exercise['load'];
+  weightEditedAt: string | null; // set only when a weight is typed or changed by hand
+}
+
+interface Card {
+  id: string;
+  target: Target | null;
+  openSlot: { muscle: Muscle; label: string } | null;
+  alternative: Target | null;
+  restBetweenSec: number; restAfterSec: number;
+  priority: boolean; optional: boolean;
+  straps: 'unset' | 'with' | 'without'; belt: boolean; band: boolean;
+  leadSide: 'left' | 'right';
+  note: string;
+}
+
+interface Block { id: string; cards: Card[] } // 2 or more cards = superset
+
+interface Routine { id: string; name: string; color: string; blocks: Block[] }
+
+interface Schedule {
+  usual: Partial<Record<0 | 1 | 2 | 3 | 4 | 5 | 6, string>>; // 0 = Monday
+  // weekStart is the Monday as YYYY-MM-DD. null means a rest day.
+  overrides: Record<string, Partial<Record<number, string | null>>>;
+}
+
+interface SetLog {
+  weightG: number | null; goalReps: number | null;
+  reps: number | null; repsLeft: number | null; repsRight: number | null;
+  seconds: number | null; minutes: number | null;
+  doneAt: string | null;
+}
+
+interface CardLog {
+  card: Card; // copy taken when the session started
+  exerciseId: string | null; // may differ after a swap or open slot
+  sets: SetLog[]; rating: Rating | null; completedAt: string | null;
+}
+
+interface Session {
+  id: string; routineId: string; routineName: string; color: string;
+  date: string; startedAt: string; finishedAt: string | null;
+  blocks: { id: string; logs: CardLog[] }[];
+  restEndsAt: string | null;
+}
+
+interface Backup {
+  app: 'liftpop'; version: 1; exportedAt: string;
+  goalBanner: string; exercises: Exercise[]; routines: Routine[];
+  schedule: Schedule; sessions: Session[];
+}
+```
+
+Suggestions are **derived** from sessions each time they are shown. Do not save
+them as a second source of truth. Past sessions keep their own copy of names
+and targets, so editing a routine never rewrites history.
+
+## 10. History, backup and extras
+
+- Every card has a **History** sheet: past sessions for its progress key, with
+  date, weight, reps and rating.
+- **Goal banner:** an optional, collapsible line of text on the Routines tab
+  for the current training focus.
+- **Export** downloads a `Backup` JSON file. **Import** validates the whole
+  file first, shows what it holds, and offers **Merge** (add by ID, keep what is
+  already here) or **Replace** (after a clear confirm). A bad file changes
+  nothing.
+- A backup that holds only exercises and routines is valid. This is how starter
+  routines are loaded.
+- Ask the browser for persistent storage. If the last export is older than 30
+  days and there are new sessions, show a quiet reminder.
+- Stored data has a version number, and every change to it ships with a
+  migration and a test.
+- Personal routines and training data never go into this repository.
+
+## 11. Stack
+
+| Part | Choice |
+| --- | --- |
+| Framework | SvelteKit with Svelte 5, TypeScript strict, `adapter-static` |
+| Package manager | bun |
+| Storage | IndexedDB (Dexie, or a similarly small wrapper) |
+| PWA | SvelteKit service worker, web manifest, maskable icon |
+| Animation | Svelte's built-in motion and `animate:flip`, `canvas-confetti` |
+| Drag and drop | pointer events. A library is fine if it can do the superset snap |
+| Tests | Vitest for logic, Playwright for flows at 390×844 |
+| Quality | ESLint, Prettier, `svelte-check` |
+| CI | GitHub Actions running the full gate on every pull request |
+| Hosting | static files on Cloudflare Workers at `liftpop.hoboware.dev` |
+
+Use the latest stable versions. The app's address must be final before real
+training data goes in: on-device storage belongs to one web address.
+
+## 12. Build order
+
+Each step ends with the gate passing and one or more commits.
+
+| Step | Delivers | Proof |
+| --- | --- | --- |
+| 1 | Project setup, theme, tabs, installable offline shell, CI | gate and CI pass |
+| 2 | Data model, storage, progression engine | all section 8 tests pass |
+| 3 | Library, routine builder, drag and drop, supersets | flow tests and screenshots |
+| 4 | This week screen and planning rules | flow tests and screenshots |
+| 5 | Active workout, split sets, rest timer, rating, DONE, summary | flow tests, screenshots, a short recording of DONE |
+| 6 | History, backup, restore, icon, polish | the checklist below |
+
+## 13. Done checklist
+
+- [ ] Build a routine by multi-selecting 4 exercises, reorder them, snap two
+      into a superset, then unlink them.
+- [ ] Add a custom exercise with a Cyrillic name. It shows in the library after
+      a reload.
+- [ ] Plan the week, drag a workout to another day, and see next week unchanged.
+- [ ] Run a full workout with a superset, an each-leg card, a timed hold, a
+      cardio card, an optional open slot and a swap.
+- [ ] In a split set, no rest timer starts after the first side.
+- [ ] Reload mid-workout. Logged sets and the timer's end time survive.
+- [ ] Reorder cards mid-workout without losing sets or the timer.
+- [ ] Start the same routine again and see the suggested weights and messages.
+- [ ] Export, clear all data, import, and get the same data back.
+- [ ] The app loads and runs with the network off.
+- [ ] It installs to the home screen.
+- [ ] No layout shift, console errors or sideways scroll at 360px and 430px.
+- [ ] Reduce motion removes confetti and springs.
+- [ ] Every drag action also works through the card menu.
+
+Vibration, wake lock and the feel of long-press dragging need a check on a real
+phone. Report them as not verified until someone has done that.
