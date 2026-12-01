@@ -1,1 +1,225 @@
-<h1>Routines</h1>
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { app } from '#lib/state/app.svelte.ts';
+	import LibrarySheet from '#lib/ui/LibrarySheet.svelte';
+	import type { Routine } from '#lib/model/types.ts';
+
+	let libraryOpen = $state(false);
+	let bannerOpen = $state(readBannerState());
+
+	function readBannerState(): boolean {
+		try {
+			return localStorage.getItem('brute.banner') !== 'closed';
+		} catch {
+			return true;
+		}
+	}
+
+	function toggleBanner() {
+		bannerOpen = !bannerOpen;
+		try {
+			localStorage.setItem('brute.banner', bannerOpen ? 'open' : 'closed');
+		} catch {
+			return;
+		}
+	}
+
+	function summary(r: Routine): string {
+		const cards = r.blocks.reduce((n, b) => n + b.cards.length, 0);
+		const supersets = r.blocks.filter((b) => b.cards.length > 1).length;
+		const parts = [`${cards} exercise${cards === 1 ? '' : 's'}`];
+		if (supersets) parts.push(`${supersets} superset${supersets === 1 ? '' : 's'}`);
+		return parts.join(' · ');
+	}
+
+	async function create() {
+		const routine = app.createRoutine();
+		await goto(resolve(`/routine?id=${routine.id}`));
+	}
+</script>
+
+<header class="top">
+	<h1>Routines</h1>
+</header>
+
+{#if app.goalBanner}
+	<section class="banner" class:closed={!bannerOpen}>
+		<button
+			type="button"
+			class="banner-toggle"
+			aria-expanded={bannerOpen}
+			onclick={toggleBanner}
+			aria-label={bannerOpen ? 'Collapse goal' : 'Show goal'}
+		>
+			<span class="eyebrow">Current focus</span>
+			<span class="chev" aria-hidden="true">▾</span>
+		</button>
+		{#if bannerOpen}
+			<p class="banner-text">{app.goalBanner}</p>
+		{/if}
+	</section>
+{/if}
+
+<section class="list" aria-label="Your routines">
+	{#each app.routines as routine (routine.id)}
+		<a
+			class="routine card"
+			href={resolve(`/routine?id=${routine.id}`)}
+			style:--accent={routine.color}
+		>
+			<span class="swatch" aria-hidden="true"></span>
+			<span class="text">
+				<span class="name">{routine.name || 'Untitled routine'}</span>
+				<span class="meta">{summary(routine)}</span>
+			</span>
+			<span class="go" aria-hidden="true">→</span>
+		</a>
+	{:else}
+		<div class="empty card">
+			<p class="big">No routines yet</p>
+			<p class="muted">
+				Build one from the exercise library, or import a backup from the menu on This week.
+			</p>
+		</div>
+	{/each}
+	<button type="button" class="btn ink big" onclick={create}>+ New routine</button>
+</section>
+
+<section class="library">
+	<h2>Exercise library</h2>
+	<button type="button" class="lib card" onclick={() => (libraryOpen = true)}>
+		<span class="text">
+			<span class="name">{app.exercises.length} exercises</span>
+			<span class="meta">Browse, change weight steps, add your own</span>
+		</span>
+		<span class="go" aria-hidden="true">→</span>
+	</button>
+</section>
+
+<LibrarySheet bind:open={libraryOpen} title="Exercise library" browse multi={false} />
+
+<style>
+	.top {
+		display: flex;
+		align-items: center;
+		min-height: 56px;
+		margin-bottom: 12px;
+	}
+
+	.banner {
+		margin-bottom: 16px;
+		padding: 4px 16px 14px;
+		border: var(--border);
+		border-radius: var(--radius);
+		background: #fff1c7;
+		box-shadow: var(--shadow);
+	}
+
+	.banner.closed {
+		padding-bottom: 4px;
+	}
+
+	.banner-toggle {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		width: 100%;
+		min-height: 44px;
+		border: 0;
+		background: none;
+		padding: 0;
+	}
+
+	.chev {
+		font-size: 18px;
+		transition: transform 200ms var(--ease);
+	}
+
+	.closed .chev {
+		transform: rotate(-90deg);
+	}
+
+	.banner-text {
+		font-weight: 650;
+		font-size: 17px;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+
+	.list {
+		display: grid;
+		gap: 12px;
+	}
+
+	.routine,
+	.lib {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		min-height: 76px;
+		padding: 12px 16px;
+		color: inherit;
+		text-decoration: none;
+		text-align: left;
+		width: 100%;
+		transition: transform 120ms var(--ease);
+	}
+
+	.routine:active,
+	.lib:active {
+		transform: scale(0.98);
+	}
+
+	.swatch {
+		flex: none;
+		width: 18px;
+		align-self: stretch;
+		border-radius: 999px;
+		border: var(--border);
+		background: var(--accent);
+	}
+
+	.text {
+		display: grid;
+		gap: 2px;
+		flex: 1;
+		min-width: 0;
+	}
+
+	.name {
+		font-weight: 750;
+		font-size: 18px;
+		overflow-wrap: anywhere;
+	}
+
+	.meta {
+		font-size: 14px;
+		color: var(--ink-soft);
+	}
+
+	.go {
+		font-size: 20px;
+		font-weight: 700;
+	}
+
+	.empty {
+		padding: 24px 18px;
+		display: grid;
+		gap: 6px;
+		background: var(--wash);
+		box-shadow: none;
+		border-style: dashed;
+	}
+
+	.big {
+		font-weight: 750;
+		font-size: 18px;
+	}
+
+	.library {
+		margin-top: 32px;
+		display: grid;
+		gap: 12px;
+	}
+</style>

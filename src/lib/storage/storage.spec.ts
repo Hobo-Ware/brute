@@ -4,15 +4,7 @@ import { newBlock, newCard, emptySetLog } from '../model/factory.ts';
 import { LIBRARY } from '../model/library.ts';
 import type { Routine, Session } from '../model/types.ts';
 import { BackupError, backupFromText, migrateBackup, parseBackup } from './backup.ts';
-import {
-	BruteDB,
-	clearAll,
-	loadSnapshot,
-	mergeIn,
-	replaceAll,
-	toBackup,
-	writeMeta
-} from './db.ts';
+import { BruteDB, clearAll, loadSnapshot, mergeIn, replaceAll, toBackup, writeMeta } from './db.ts';
 
 let n = 0;
 const dbs: BruteDB[] = [];

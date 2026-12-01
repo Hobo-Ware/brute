@@ -175,9 +175,9 @@ export const DEFAULT_STEP_G: Record<Equipment, number> = {
 };
 
 export const RATINGS: { value: Rating; label: string; meaning: string }[] = [
-	{ value: 1, label: 'Too easy', meaning: 'felt like a warm-up' },
-	{ value: 2, label: 'Easy', meaning: '3 to 4 more reps were possible' },
+	{ value: 1, label: 'PRRR', meaning: 'felt like a warm-up' },
+	{ value: 2, label: 'Prr', meaning: '3 to 4 more reps were possible' },
 	{ value: 3, label: 'Good', meaning: '1 to 2 reps left in the tank' },
-	{ value: 4, label: 'Hard', meaning: 'barely made it with good form' },
-	{ value: 5, label: 'Max', meaning: 'all out, or could not finish' }
+	{ value: 4, label: 'Grr', meaning: 'barely made it with good form' },
+	{ value: 5, label: 'GRRR', meaning: 'all out, or could not finish' }
 ];
