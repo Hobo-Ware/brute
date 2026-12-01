@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { demoBackup } from './fixtures.ts';
 import { open } from './helpers.ts';
+import { cloudMenuStates } from './cloudMenu.ts';
 import { check, trackLayoutShift } from './layout.ts';
 
 test.use({ locale: 'ru-RU' });
@@ -144,6 +145,27 @@ test('a backup exported in Russian imports in English with the same data', async
 for (const width of [360, 430]) {
 	test.describe(`in Russian at ${width}px`, () => {
 		test.use({ viewport: { width, height: 844 } });
+
+		test('the cloud backup menu fits in every state', async ({ page }) => {
+			const errors: string[] = [];
+			page.on('pageerror', (e) => errors.push(e.message));
+			await trackLayoutShift(page);
+			await cloudMenuStates(
+				page,
+				width,
+				{
+					menu: 'Меню',
+					title: 'Облачная копия',
+					backUpNow: 'Сохранить сейчас',
+					working: 'Подождите...',
+					failed: 'Не получилось. Проверь соединение и попробуй ещё раз.',
+					tooBig: 'Копия слишком большая для облака. Сохрани файл копии в меню.',
+					unsupported: 'Этот браузер не поддерживает ключи доступа.'
+				},
+				'ru-'
+			);
+			expect(errors).toEqual([]);
+		});
 
 		test('every screen has no layout shift, sideways scroll or console errors', async ({
 			page
