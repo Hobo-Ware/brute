@@ -381,6 +381,8 @@ interface Card {
 
 interface Block { id: string; cards: Card[] } // 2 or more cards = superset
 
+// color is #RRGGBB or a palette name such as 'coral'. Import turns a name
+// into its color, and anything else into coral.
 interface Routine { id: string; name: string; color: string; blocks: Block[] }
 
 interface Schedule {
