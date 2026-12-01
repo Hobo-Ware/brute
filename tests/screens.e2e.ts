@@ -1,11 +1,28 @@
 import { expect, test } from '@playwright/test';
 import { demoBackup, importBackup } from './fixtures.ts';
 import { open } from './helpers.ts';
+import { cloudMenuStates } from './cloudMenu.ts';
 import { check, trackLayoutShift } from './layout.ts';
 
 for (const width of [360, 430]) {
 	test.describe(`at ${width}px`, () => {
 		test.use({ viewport: { width, height: 844 } });
+
+		test('the cloud backup menu fits in every state', async ({ page }) => {
+			const errors: string[] = [];
+			page.on('pageerror', (e) => errors.push(e.message));
+			await trackLayoutShift(page);
+			await cloudMenuStates(page, width, {
+				menu: 'Menu',
+				title: 'Cloud backup',
+				backUpNow: 'Back up now',
+				working: 'Working...',
+				failed: "That didn't work. Check the connection and try again.",
+				tooBig: 'This backup is too big for the cloud. Save a backup file from the menu instead.',
+				unsupported: "This browser can't use passkeys."
+			});
+			expect(errors).toEqual([]);
+		});
 
 		test(`every screen has no layout shift, sideways scroll or console errors`, async ({
 			page

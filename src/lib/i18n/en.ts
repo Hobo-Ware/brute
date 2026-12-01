@@ -378,7 +378,29 @@ export const en = {
 	'menu.data': 'Data',
 	'menu.clearAsk': 'Delete all routines, workouts and settings on this phone?',
 	'menu.clearYes': 'Yes, clear all',
-	'menu.clear': 'Clear all data'
+	'menu.clear': 'Clear all data',
+
+	'cloud.title': 'Cloud backup',
+	'cloud.offHint': 'Back up automatically after each workout. Uses a passkey, no password.',
+	'cloud.turnOn': 'Turn on backup',
+	'cloud.restore': 'Restore from backup',
+	'cloud.last': 'Last backup: {when}',
+	'cloud.never': 'Not backed up yet',
+	'cloud.encrypted': 'Encrypted on this phone',
+	'cloud.notEncrypted': "Your phone can't encrypt the backup. It's protected by your passkey only.",
+	'cloud.backUpNow': 'Back up now',
+	'cloud.working': 'Working...',
+	'cloud.turnOff': 'Turn off backup',
+	'cloud.turnOffAsk': 'This deletes the backup from the server.',
+	'cloud.turnOffYes': 'Yes, delete it',
+	'cloud.unsupported': "This browser can't use passkeys.",
+	'cloud.errorFailed': "That didn't work. Check the connection and try again.",
+	'cloud.errorNone': 'No backup found for this passkey.',
+	'cloud.errorCancelled': 'The passkey was cancelled.',
+	'cloud.errorLocked': "This backup is encrypted and this passkey can't unlock it here.",
+	'cloud.errorSignedOut': 'Your sign-in expired. Tap Back up now.',
+	'cloud.errorTooBig':
+		'This backup is too big for the cloud. Save a backup file from the menu instead.'
 } as const satisfies Record<string, Message>;
 
 export type Key = keyof typeof en;

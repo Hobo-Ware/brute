@@ -1,7 +1,10 @@
 <script lang="ts">
 	import Sheet from './Sheet.svelte';
+	import { tick } from 'svelte';
 	import { app } from '../state/app.svelte.ts';
-	import { language, setLanguage, t, type Lang } from '../i18n/index.svelte.ts';
+	import { cloud, type CloudFailure } from '../state/cloud.svelte.ts';
+	import { agoText } from '../cloud/when.ts';
+	import { language, locale, setLanguage, t, type Key, type Lang } from '../i18n/index.svelte.ts';
 	import { BackupError } from '../storage/backup.ts';
 	import { localDay } from '../state/dates.ts';
 	import type { Backup } from '../model/types.ts';
@@ -17,8 +20,20 @@
 	let problems = $state<string[]>([]);
 	let confirmReplace = $state(false);
 	let confirmClear = $state(false);
+	let confirmOff = $state(false);
+	let fromCloud = $state(false);
 	let notice = $state('');
 	let fileInput: HTMLInputElement | undefined = $state();
+	let previewBox: HTMLElement | undefined = $state();
+
+	const CLOUD_ERRORS: Record<CloudFailure, Key> = {
+		failed: 'cloud.errorFailed',
+		none: 'cloud.errorNone',
+		cancelled: 'cloud.errorCancelled',
+		locked: 'cloud.errorLocked',
+		signedOut: 'cloud.errorSignedOut',
+		tooBig: 'cloud.errorTooBig'
+	};
 
 	$effect(() => {
 		if (open) {
@@ -27,6 +42,8 @@
 			problems = [];
 			confirmReplace = false;
 			confirmClear = false;
+			confirmOff = false;
+			fromCloud = false;
 			notice = '';
 		}
 	});
@@ -51,6 +68,7 @@
 		const file = input.files?.[0];
 		input.value = '';
 		pending = null;
+		fromCloud = false;
 		problems = [];
 		notice = '';
 		if (!file) return;
@@ -63,14 +81,35 @@
 
 	async function apply(mode: 'merge' | 'replace') {
 		if (!pending) return;
+		const adopt = fromCloud;
 		await app.importBackup(pending, mode);
+		if (adopt) await cloud.adoptRestore();
 		notice = mode === 'replace' ? t('menu.replaced') : t('menu.merged');
 		pending = null;
+		fromCloud = false;
 		confirmReplace = false;
+	}
+
+	async function restoreFromCloud() {
+		pending = null;
+		problems = [];
+		notice = '';
+		const backup = await cloud.restore();
+		if (!backup) return;
+		pending = backup;
+		fromCloud = true;
+		await tick();
+		previewBox?.scrollIntoView({ block: 'nearest' });
+	}
+
+	async function turnOff() {
+		await cloud.turnOff();
+		confirmOff = false;
 	}
 
 	async function clearAll() {
 		await app.clearEverything();
+		await cloud.load();
 		confirmClear = false;
 		notice = t('menu.cleared');
 	}
@@ -136,6 +175,78 @@
 		</section>
 
 		<section class="group">
+			<span class="eyebrow">{t('cloud.title')}</span>
+			{#if !cloud.available}
+				<p class="muted small">{t('cloud.unsupported')}</p>
+			{:else}
+				{#if !cloud.enabled}
+					<p class="muted small">{t('cloud.offHint')}</p>
+					<button
+						type="button"
+						class="btn primary"
+						disabled={cloud.busy !== null}
+						onclick={() => cloud.turnOn()}
+					>
+						{cloud.busy === 'on' ? t('cloud.working') : t('cloud.turnOn')}
+					</button>
+					<button
+						type="button"
+						class="btn"
+						disabled={cloud.busy !== null}
+						onclick={restoreFromCloud}
+					>
+						{cloud.busy === 'restore' ? t('cloud.working') : t('cloud.restore')}
+					</button>
+				{:else}
+					<p class="small">
+						{cloud.lastBackupAt
+							? t('cloud.last', { when: agoText(cloud.lastBackupAt, new Date(), locale()) })
+							: t('cloud.never')}
+					</p>
+					<p class="muted small">
+						{cloud.encrypted ? t('cloud.encrypted') : t('cloud.notEncrypted')}
+					</p>
+					<button
+						type="button"
+						class="btn"
+						disabled={cloud.busy !== null}
+						onclick={() => cloud.backUpNow()}
+					>
+						{cloud.busy === 'backup' ? t('cloud.working') : t('cloud.backUpNow')}
+					</button>
+					{#if confirmOff}
+						<p>{t('cloud.turnOffAsk')}</p>
+						<div class="row">
+							<button type="button" class="btn" onclick={() => (confirmOff = false)}>
+								{t('menu.cancel')}
+							</button>
+							<button
+								type="button"
+								class="btn danger"
+								disabled={cloud.busy !== null}
+								onclick={turnOff}
+							>
+								{cloud.busy === 'off' ? t('cloud.working') : t('cloud.turnOffYes')}
+							</button>
+						</div>
+					{:else}
+						<button
+							type="button"
+							class="btn ghost"
+							disabled={cloud.busy !== null}
+							onclick={() => (confirmOff = true)}
+						>
+							{t('cloud.turnOff')}
+						</button>
+					{/if}
+				{/if}
+				<p class="muted small status" role="status">
+					{cloud.error ? t(CLOUD_ERRORS[cloud.error]) : ''}
+				</p>
+			{/if}
+		</section>
+
+		<section class="group">
 			<span class="eyebrow">{t('menu.backup')}</span>
 			<button type="button" class="btn" onclick={exportNow}>
 				{t('menu.export')}
@@ -160,7 +271,7 @@
 				</div>
 			{/if}
 			{#if pending}
-				<div class="preview" role="status">
+				<div class="preview" role="status" bind:this={previewBox}>
 					<strong>{t('menu.holds')}</strong>
 					<ul>
 						<li>{t('menu.routines', { count: pending.routines.length })}</li>
@@ -248,6 +359,10 @@
 
 	.small {
 		font-size: 13px;
+	}
+
+	.status:empty {
+		display: none;
 	}
 
 	.toggle {
