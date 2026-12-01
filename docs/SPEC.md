@@ -297,9 +297,10 @@ With one rep number, every Hit is also a Top.
 ### Other modes
 
 - `bodyweight_max`: no weight suggestion. Show last reps per set and
-  `🎯 Beat 14`.
+  `🎯 Beat 14`, where 14 is the best set last time.
 - `timed_hold`: no weight suggestion. Show last weight and seconds per set and
-  `🎯 Beat 30s`. There is no goal check.
+  `🎯 Beat 30s`, where 30s is the longest hold last time. There is no goal
+  check.
 - `duration`: show last minutes.
 
 ## 8. Required engine tests
@@ -387,6 +388,9 @@ interface SetLog {
   reps: number | null; repsLeft: number | null; repsRight: number | null;
   seconds: number | null; minutes: number | null;
   doneAt: string | null;
+  // Split sets: when each half was tapped. doneAt is set once both are done.
+  // Optional in a backup file, read as null when missing.
+  leftDoneAt: string | null; rightDoneAt: string | null;
 }
 
 interface CardLog {
