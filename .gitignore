@@ -8,3 +8,4 @@ playwright-report/
 .env*
 .dev.vars
 .DS_Store
+vite.config.ts.timestamp-*
