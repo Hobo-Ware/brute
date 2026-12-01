@@ -2,7 +2,8 @@
 	import { onDestroy } from 'svelte';
 	import Stepper from './Stepper.svelte';
 	import type { Mode, SetLog, Side } from '../model/types.ts';
-	import { clock, formatKg } from './format.ts';
+	import { clock, formatKg, minutesText, secondsText } from './format.ts';
+	import { t } from '../i18n/index.svelte.ts';
 	import { vibrate } from './feedback.ts';
 
 	interface Props {
@@ -39,7 +40,7 @@
 	const done = $derived(set.doneAt !== null);
 	const halfAt = $derived(set.leftDoneAt ?? set.rightDoneAt);
 	const switching = $derived(split && !done && halfAt !== null);
-	const kg = $derived(set.weightG ? `${formatKg(set.weightG)} kg` : '');
+	const kg = $derived(set.weightG ? t('fmt.kg', { n: formatKg(set.weightG) }) : '');
 
 	let watchStart = $state<number | null>(null);
 	let watchNow = $state(0);
@@ -74,11 +75,12 @@
 	}
 
 	function value(): string {
-		if (mode === 'duration') return `${set.minutes ?? 0} min`;
-		if (mode === 'timed_hold') return [kg, `${set.seconds ?? 0}s`].filter(Boolean).join(' · ');
-		if (mode === 'bodyweight_max')
-			return [`${set.reps ?? 0} reps`, kg && `+${kg}`].filter(Boolean).join(' · ');
-		return kg ? `${kg} × ${set.reps ?? 0}` : `${set.reps ?? 0} reps`;
+		const reps = `${set.reps ?? 0} ${t('unit.reps')}`;
+		if (mode === 'duration') return minutesText(set.minutes ?? 0);
+		if (mode === 'timed_hold')
+			return [kg, secondsText(set.seconds ?? 0)].filter(Boolean).join(' · ');
+		if (mode === 'bodyweight_max') return [reps, kg && `+${kg}`].filter(Boolean).join(' · ');
+		return kg ? `${kg} × ${set.reps ?? 0}` : reps;
 	}
 
 	function sideReps(side: Side): number | null {
@@ -97,17 +99,22 @@
 					class="half"
 					class:filled={halfDone}
 					aria-pressed={halfDone}
-					aria-label={`Set ${index + 1} ${side} ${kg} ${sideReps(side) ?? 0} reps`}
+					aria-label={t('set.half', {
+						n: index + 1,
+						side: t(side === 'left' ? 'unit.leftWord' : 'unit.rightWord'),
+						kg,
+						reps: sideReps(side) ?? 0
+					})}
 					onclick={() => half(side)}
 				>
-					<span class="side">{side === 'left' ? 'L' : 'R'}</span>
+					<span class="side">{t(side === 'left' ? 'unit.left' : 'unit.right')}</span>
 					<span class="val">{sideReps(side) ?? 0}</span>
 				</button>
 			{/each}
 			<button
 				type="button"
 				class="edit"
-				aria-label={`Edit set ${index + 1}`}
+				aria-label={t('set.edit', { n: index + 1 })}
 				aria-expanded={expanded}
 				onclick={onexpand}
 			>
@@ -117,7 +124,9 @@
 			</button>
 		</div>
 		{#if switching && halfAt}
-			<p class="switch">Switch sides · {clock((now - Date.parse(halfAt)) / 1000)}</p>
+			<p class="switch">
+				{t('set.switch', { time: clock((now - Date.parse(halfAt)) / 1000) })}
+			</p>
 		{/if}
 	{:else}
 		<div class="line">
@@ -126,7 +135,7 @@
 				class="tap"
 				class:filled={done}
 				aria-pressed={done}
-				aria-label={`Set ${index + 1}: ${value()}`}
+				aria-label={t('set.row', { n: index + 1, value: value() })}
 				onclick={tap}
 			>
 				<span class="num" aria-hidden="true">{index + 1}</span>
@@ -140,7 +149,7 @@
 					<button
 						type="button"
 						class="watch"
-						aria-label={`Start hold ${index + 1}`}
+						aria-label={t('set.startHold', { n: index + 1 })}
 						onclick={startWatch}
 					>
 						▶
@@ -149,7 +158,7 @@
 					<button
 						type="button"
 						class="watch running"
-						aria-label={`Stop hold ${index + 1}`}
+						aria-label={t('set.stopHold', { n: index + 1 })}
 						onclick={stopWatch}
 					>
 						{Math.floor((watchNow - watchStart) / 1000)}s
@@ -159,7 +168,7 @@
 			<button
 				type="button"
 				class="edit"
-				aria-label={`Edit set ${index + 1}`}
+				aria-label={t('set.edit', { n: index + 1 })}
 				aria-expanded={expanded}
 				onclick={onexpand}
 			>
@@ -174,10 +183,10 @@
 		<div class="steppers">
 			{#if mode !== 'duration'}
 				<label class="st">
-					<span>{mode === 'bodyweight_max' ? 'added kg' : 'kg'}</span>
+					<span>{mode === 'bodyweight_max' ? t('set.addedKg') : t('set.kg')}</span>
 					<Stepper
 						compact
-						label={`set ${index + 1} weight`}
+						label={t('set.weightLabel', { n: index + 1 })}
 						value={set.weightG}
 						step={stepG}
 						emptyBelowMin
@@ -191,10 +200,10 @@
 			{/if}
 			{#if mode === 'duration'}
 				<label class="st">
-					<span>min</span>
+					<span>{t('set.min')}</span>
 					<Stepper
 						compact
-						label="minutes"
+						label={t('set.minutesLabel')}
 						value={set.minutes}
 						step={1}
 						min={1}
@@ -207,10 +216,10 @@
 				</label>
 			{:else if mode === 'timed_hold'}
 				<label class="st">
-					<span>seconds</span>
+					<span>{t('set.seconds')}</span>
 					<Stepper
 						compact
-						label={`set ${index + 1} seconds`}
+						label={t('set.secondsLabel', { n: index + 1 })}
 						value={set.seconds}
 						step={5}
 						min={0}
@@ -224,10 +233,12 @@
 			{:else if split}
 				{#each sides as side (side)}
 					<label class="st">
-						<span>{side} reps</span>
+						<span>{t(side === 'left' ? 'set.leftReps' : 'set.rightReps')}</span>
 						<Stepper
 							compact
-							label={`set ${index + 1} ${side} reps`}
+							label={t(side === 'left' ? 'set.leftRepsLabel' : 'set.rightRepsLabel', {
+								n: index + 1
+							})}
 							value={sideReps(side)}
 							step={1}
 							min={0}
@@ -242,10 +253,10 @@
 				{/each}
 			{:else}
 				<label class="st">
-					<span>reps</span>
+					<span>{t('set.reps')}</span>
 					<Stepper
 						compact
-						label={`set ${index + 1} reps`}
+						label={t('set.repsLabel', { n: index + 1 })}
 						value={set.reps}
 						step={1}
 						min={0}

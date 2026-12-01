@@ -2,6 +2,7 @@
 	import { app } from '../state/app.svelte.ts';
 	import type { Card } from '../model/types.ts';
 	import { cardChips, cardTitle, targetSummary } from './cardText.ts';
+	import { exerciseName, t } from '../i18n/index.svelte.ts';
 
 	interface Props {
 		card: Card;
@@ -15,7 +16,7 @@
 	const lookup = (id: string) => app.exercise(id);
 	const exercise = $derived(app.exercise(card.target?.exerciseId));
 	const altName = $derived(
-		card.alternative ? app.exercise(card.alternative.exerciseId)?.name : null
+		card.alternative ? exerciseName(app.exercise(card.alternative.exerciseId)) : null
 	);
 </script>
 
@@ -27,21 +28,21 @@
 >
 	<button type="button" class="main" data-grab onclick={onopen}>
 		<span class="title">
-			{#if card.priority}<span class="star" aria-label="Priority">★</span>{/if}
+			{#if card.priority}<span class="star" aria-label={t('card.priority')}>★</span>{/if}
 			<span class="name">{cardTitle(card, lookup)}</span>
 		</span>
 		<span class="summary">
 			{#if card.target}
 				{targetSummary(card.target, exercise)}
 			{:else}
-				Pick during the workout
+				{t('builder.pickDuring')}
 			{/if}
 		</span>
 		{#if card.optional || cardChips(card).length || altName || card.note}
 			<span class="tags">
-				{#if card.optional}<span class="tag bonus">bonus</span>{/if}
+				{#if card.optional}<span class="tag bonus">{t('card.bonus')}</span>{/if}
 				{#each cardChips(card) as chip (chip)}<span class="tag">{chip}</span>{/each}
-				{#if altName}<span class="tag alt">or {altName}</span>{/if}
+				{#if altName}<span class="tag alt">{t('builder.or', { name: altName })}</span>{/if}
 			</span>
 			{#if card.note}<span class="note">{card.note}</span>{/if}
 		{/if}
@@ -49,13 +50,13 @@
 	<button
 		type="button"
 		class="icon-btn menu"
-		aria-label={`Card menu for ${cardTitle(card, lookup)}`}
+		aria-label={t('card.menu', { title: cardTitle(card, lookup) })}
 		onclick={onmenu}
 	>
 		⋯
 	</button>
 	{#if snapTarget}
-		<div class="snap" aria-hidden="true">Link as superset</div>
+		<div class="snap" aria-hidden="true">{t('builder.snap')}</div>
 	{/if}
 </article>
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t } from '../i18n/index.svelte.ts';
+
 	interface Props {
 		value: number | null;
 		step: number;
@@ -62,7 +64,7 @@
 <div class="stepper" class:compact role="group" aria-label={label}>
 	<button
 		type="button"
-		aria-label={`Less ${label}`}
+		aria-label={t('stepper.less', { label })}
 		onpointerdown={(e) => {
 			e.stopPropagation();
 			hold(-1);
@@ -78,7 +80,7 @@
 	<output aria-live="polite" aria-label={label}>{format(value)}</output>
 	<button
 		type="button"
-		aria-label={`More ${label}`}
+		aria-label={t('stepper.more', { label })}
 		onpointerdown={(e) => {
 			e.stopPropagation();
 			hold(1);

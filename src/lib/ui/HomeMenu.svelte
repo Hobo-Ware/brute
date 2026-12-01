@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Sheet from './Sheet.svelte';
 	import { app } from '../state/app.svelte.ts';
+	import { language, setLanguage, t, type Lang } from '../i18n/index.svelte.ts';
 	import { BackupError } from '../storage/backup.ts';
 	import { localDay } from '../state/dates.ts';
 	import type { Backup } from '../model/types.ts';
@@ -42,7 +43,7 @@
 		a.remove();
 		setTimeout(() => URL.revokeObjectURL(url), 1000);
 		app.markExported(now);
-		notice = 'Backup saved to your downloads.';
+		notice = t('menu.saved');
 	}
 
 	async function chooseFile(event: Event) {
@@ -56,14 +57,14 @@
 		try {
 			pending = app.parseImport(await file.text());
 		} catch (e) {
-			problems = e instanceof BackupError ? e.problems : ['The file could not be read.'];
+			problems = e instanceof BackupError ? e.problems : [t('menu.unreadable')];
 		}
 	}
 
 	async function apply(mode: 'merge' | 'replace') {
 		if (!pending) return;
 		await app.importBackup(pending, mode);
-		notice = mode === 'replace' ? 'Replaced everything with the backup.' : 'Merged the backup in.';
+		notice = mode === 'replace' ? t('menu.replaced') : t('menu.merged');
 		pending = null;
 		confirmReplace = false;
 	}
@@ -71,30 +72,57 @@
 	async function clearAll() {
 		await app.clearEverything();
 		confirmClear = false;
-		notice = 'All data cleared.';
+		notice = t('menu.cleared');
+	}
+
+	const LANGUAGES: { lang: Lang; label: string }[] = [
+		{ lang: 'en', label: 'English' },
+		{ lang: 'ru', label: 'Русский' }
+	];
+
+	function pickLanguage(lang: Lang) {
+		setLanguage(lang);
+		app.saveSettings({ language: lang });
 	}
 
 	const customCount = $derived(pending ? pending.exercises.filter((e) => e.custom).length : 0);
 </script>
 
-<Sheet bind:open title="Menu" tall>
+<Sheet bind:open title={t('menu.title')} tall>
 	<div class="menu">
 		<section class="group">
 			<label class="field">
-				<span>Goal banner</span>
+				<span>{t('menu.goal')}</span>
 				<textarea
 					class="input area"
 					rows="2"
 					maxlength="140"
-					placeholder="What are you training for right now?"
+					placeholder={t('menu.goalPlaceholder')}
 					bind:value={banner}
 					onchange={() => app.setGoalBanner(banner.trim())}></textarea>
 			</label>
-			<p class="muted small">Shows on the Routines tab.</p>
+			<p class="muted small">{t('menu.goalHint')}</p>
 		</section>
 
 		<section class="group">
-			<span class="eyebrow">Sound</span>
+			<span class="eyebrow">{t('menu.language')}</span>
+			<div class="langs">
+				{#each LANGUAGES as option (option.lang)}
+					<button
+						type="button"
+						class="chip"
+						lang={option.lang}
+						aria-pressed={language.current === option.lang}
+						onclick={() => pickLanguage(option.lang)}
+					>
+						{option.label}
+					</button>
+				{/each}
+			</div>
+		</section>
+
+		<section class="group">
+			<span class="eyebrow">{t('menu.sound')}</span>
 			<button
 				type="button"
 				class="toggle"
@@ -102,26 +130,30 @@
 				aria-checked={app.settings.soundOn}
 				onclick={() => app.saveSettings({ soundOn: !app.settings.soundOn })}
 			>
-				<span>Rest timer sound</span>
+				<span>{t('menu.soundToggle')}</span>
 				<span class="knob" aria-hidden="true"></span>
 			</button>
 		</section>
 
 		<section class="group">
-			<span class="eyebrow">Backup</span>
-			<button type="button" class="btn" onclick={exportNow}>Export backup</button>
-			<button type="button" class="btn" onclick={() => fileInput?.click()}>Import backup</button>
+			<span class="eyebrow">{t('menu.backup')}</span>
+			<button type="button" class="btn" onclick={exportNow}>
+				{t('menu.export')}
+			</button>
+			<button type="button" class="btn" onclick={() => fileInput?.click()}>
+				{t('menu.import')}
+			</button>
 			<input
 				bind:this={fileInput}
 				class="sr-only"
 				type="file"
 				accept="application/json,.json"
-				aria-label="Backup file"
+				aria-label={t('menu.file')}
 				onchange={chooseFile}
 			/>
 			{#if problems.length}
 				<div class="alert" role="alert">
-					<strong>That file can't be imported. Nothing was changed.</strong>
+					<strong>{t('menu.badFile')}</strong>
 					<ul>
 						{#each problems as p (p)}<li>{p}</li>{/each}
 					</ul>
@@ -129,33 +161,35 @@
 			{/if}
 			{#if pending}
 				<div class="preview" role="status">
-					<strong>This backup holds</strong>
+					<strong>{t('menu.holds')}</strong>
 					<ul>
-						<li>{pending.routines.length} routine{pending.routines.length === 1 ? '' : 's'}</li>
-						<li>{customCount} custom exercise{customCount === 1 ? '' : 's'}</li>
-						<li>{pending.sessions.length} workout{pending.sessions.length === 1 ? '' : 's'}</li>
-						{#if pending.exportedAt}<li>made {pending.exportedAt.slice(0, 10)}</li>{/if}
+						<li>{t('menu.routines', { count: pending.routines.length })}</li>
+						<li>{t('menu.customs', { count: customCount })}</li>
+						<li>{t('menu.workouts', { count: pending.sessions.length })}</li>
+						{#if pending.exportedAt}<li>
+								{t('menu.made', { date: pending.exportedAt.slice(0, 10) })}
+							</li>{/if}
 					</ul>
 					{#if confirmReplace}
-						<p>Replace deletes everything on this phone first. Sure?</p>
+						<p>{t('menu.replaceAsk')}</p>
 						<div class="row">
 							<button type="button" class="btn" onclick={() => (confirmReplace = false)}>
-								Cancel
+								{t('menu.cancel')}
 							</button>
 							<button type="button" class="btn danger" onclick={() => apply('replace')}>
-								Yes, replace all
+								{t('menu.replaceYes')}
 							</button>
 						</div>
 					{:else}
 						<div class="row">
 							<button type="button" class="btn primary" onclick={() => apply('merge')}>
-								Merge
+								{t('menu.merge')}
 							</button>
 							<button type="button" class="btn" onclick={() => (confirmReplace = true)}>
-								Replace
+								{t('menu.replace')}
 							</button>
 						</div>
-						<p class="muted small">Merge adds what's new and keeps everything already here.</p>
+						<p class="muted small">{t('menu.mergeHint')}</p>
 					{/if}
 				</div>
 			{/if}
@@ -164,16 +198,20 @@
 		{#if notice}<p class="notice" role="status">{notice}</p>{/if}
 
 		<section class="group">
-			<span class="eyebrow">Data</span>
+			<span class="eyebrow">{t('menu.data')}</span>
 			{#if confirmClear}
-				<p>Delete all routines, workouts and settings on this phone?</p>
+				<p>{t('menu.clearAsk')}</p>
 				<div class="row">
-					<button type="button" class="btn" onclick={() => (confirmClear = false)}>Cancel</button>
-					<button type="button" class="btn danger" onclick={clearAll}>Yes, clear all</button>
+					<button type="button" class="btn" onclick={() => (confirmClear = false)}>
+						{t('menu.cancel')}
+					</button>
+					<button type="button" class="btn danger" onclick={clearAll}>
+						{t('menu.clearYes')}
+					</button>
 				</div>
 			{:else}
 				<button type="button" class="btn danger" onclick={() => (confirmClear = true)}>
-					Clear all data
+					{t('menu.clear')}
 				</button>
 			{/if}
 		</section>
@@ -184,6 +222,17 @@
 	.menu {
 		display: grid;
 		gap: 26px;
+	}
+
+	.langs {
+		display: flex;
+		gap: 8px;
+	}
+
+	.langs .chip {
+		flex: 1;
+		justify-content: center;
+		text-align: center;
 	}
 
 	.group {

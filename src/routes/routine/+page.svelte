@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { app } from '#lib/state/app.svelte.ts';
+	import { colorName, muscleLabel, t } from '#lib/i18n/index.svelte.ts';
 	import { ACCENTS } from '#lib/model/colors.ts';
 	import { newCard, MAX_REST_SEC, MIN_REST_SEC, REST_STEP_SEC } from '#lib/model/factory.ts';
 	import { MUSCLES, type Card, type Exercise, type Muscle } from '#lib/model/types.ts';
@@ -43,7 +44,10 @@
 	let historyOpen = $state(false);
 	let routineMenuOpen = $state(false);
 	let colorOpen = $state(false);
-	const accentName = $derived(ACCENTS.find((a) => a.hex === routine?.color)?.name ?? 'Custom');
+	const accentName = $derived.by(() => {
+		const accent = ACCENTS.find((a) => a.hex === routine?.color);
+		return accent ? colorName(accent.id) : t('routine.custom');
+	});
 	let confirmDelete = $state(false);
 
 	let activeCardId = $state<string | null>(null);
@@ -94,7 +98,7 @@
 
 	function addSlot() {
 		if (!routine) return;
-		const label = `${MUSCLES.find((m) => m.id === slotMuscle)?.label}, pick one`;
+		const label = t('routine.slotLabel', { muscle: muscleLabel(slotMuscle) });
 		addCards(routine, [newCard(null, { muscle: slotMuscle, label })]);
 		save();
 		slotOpen = false;
@@ -157,18 +161,18 @@
 
 {#if !routine}
 	<div class="missing">
-		<h1>Routine not found</h1>
-		<a class="btn" href={resolve('/routines')}>Back to routines</a>
+		<h1>{t('routine.notFound')}</h1>
+		<a class="btn" href={resolve('/routines')}>{t('routine.backToList')}</a>
 	</div>
 {:else}
 	<div class="page" style:--accent={routine.color}>
 		<header class="bar">
-			<a class="icon-btn" href={resolve('/routines')} aria-label="Back to routines">←</a>
-			<span class="eyebrow">Routine</span>
+			<a class="icon-btn" href={resolve('/routines')} aria-label={t('routine.backToList')}>←</a>
+			<span class="eyebrow">{t('routine.eyebrow')}</span>
 			<button
 				type="button"
 				class="icon-btn"
-				aria-label="Routine menu"
+				aria-label={t('routine.menu')}
 				onclick={() => (routineMenuOpen = true)}
 			>
 				⋯
@@ -178,8 +182,8 @@
 		<div class="title-row">
 			<input
 				class="name"
-				aria-label="Routine name"
-				placeholder="Name this routine"
+				aria-label={t('routine.name')}
+				placeholder={t('routine.namePlaceholder')}
 				maxlength="40"
 				bind:value={routine.name}
 				onchange={save}
@@ -188,13 +192,13 @@
 				type="button"
 				class="color-btn"
 				style:background={routine.color}
-				aria-label={`Color: ${accentName}. Change`}
+				aria-label={t('routine.colorButton', { name: accentName })}
 				aria-haspopup="dialog"
 				onclick={() => (colorOpen = true)}
 			></button>
 		</div>
 
-		<ol class="blocks" bind:this={list} data-sortable aria-label="Cards">
+		<ol class="blocks" bind:this={list} data-sortable aria-label={t('routine.cards')}>
 			{#each routine.blocks as block, bi (block.id)}
 				{@const superset = block.cards.length > 1}
 				<li
@@ -210,15 +214,15 @@
 								class="bracket-head"
 								data-row
 								role="group"
-								aria-label="Superset"
+								aria-label={t('routine.superset')}
 								onpointerdown={(e) => pressBlock(e, block.id, bi)}
 							>
 								<span class="grip" aria-hidden="true">⠿</span>
-								<span class="tag">SUPERSET</span>
+								<span class="tag">{t('routine.supersetTag')}</span>
 								<button
 									type="button"
 									class="icon-btn"
-									aria-label="Superset menu"
+									aria-label={t('routine.supersetMenu')}
 									onclick={() => {
 										activeBlock = bi;
 										blockMenuOpen = true;
@@ -283,21 +287,22 @@
 
 		{#if routine.blocks.length === 0}
 			<div class="empty">
-				<p class="big">Empty routine</p>
+				<p class="big">{t('routine.emptyTitle')}</p>
 				<p class="muted">
-					Add a few exercises. Long press a card to drag it, or drop it on another card's bottom
-					edge to make a superset.
+					{t('routine.emptyBody')}
 				</p>
 			</div>
 		{:else}
-			<p class="hint muted">Long press to drag. Drop on a card's bottom edge to link a superset.</p>
+			<p class="hint muted">{t('routine.hint')}</p>
 		{/if}
 
 		<div class="add">
 			<button type="button" class="btn primary big" onclick={() => (pickerOpen = true)}>
-				+ Add exercise
+				{t('routine.addExercise')}
 			</button>
-			<button type="button" class="btn slot" onclick={() => (slotOpen = true)}>+ Open slot</button>
+			<button type="button" class="btn slot" onclick={() => (slotOpen = true)}>
+				{t('routine.addSlot')}
+			</button>
 		</div>
 	</div>
 
@@ -318,12 +323,15 @@
 
 	<HistorySheet bind:open={historyOpen} card={activeCard} target={activeCard?.target ?? null} />
 
-	<Sheet bind:open={menuOpen} title={activeCard ? cardTitle(activeCard, lookup) : 'Card'}>
+	<Sheet
+		bind:open={menuOpen}
+		title={activeCard ? cardTitle(activeCard, lookup) : t('workout.card')}
+	>
 		{#if activeCard && activeAt}
 			{@const inSuperset = routine.blocks[activeAt.block].cards.length > 1}
 			<div class="menu">
 				<button type="button" class="btn" onclick={() => ((menuOpen = false), (editorOpen = true))}>
-					Edit card
+					{t('routine.editCard')}
 				</button>
 				<button
 					type="button"
@@ -331,7 +339,7 @@
 					disabled={flatIndex <= 0}
 					onclick={() => act(() => moveCardBy(routine, activeCard.id, -1))}
 				>
-					Move up
+					{t('routine.up')}
 				</button>
 				<button
 					type="button"
@@ -339,7 +347,7 @@
 					disabled={flatIndex >= cardCount - 1}
 					onclick={() => act(() => moveCardBy(routine, activeCard.id, 1))}
 				>
-					Move down
+					{t('routine.down')}
 				</button>
 				<button
 					type="button"
@@ -347,7 +355,7 @@
 					disabled={activeAt.block >= routine.blocks.length - 1}
 					onclick={() => act(() => linkWithNext(routine, activeAt.block))}
 				>
-					Link with next
+					{t('routine.linkNext')}
 				</button>
 				<button
 					type="button"
@@ -355,7 +363,7 @@
 					disabled={!inSuperset}
 					onclick={() => act(() => unlinkCard(routine, activeCard.id))}
 				>
-					Unlink
+					{t('routine.unlink')}
 				</button>
 				{#if activeCard.target}
 					<button
@@ -363,7 +371,7 @@
 						class="btn"
 						onclick={() => ((menuOpen = false), (historyOpen = true))}
 					>
-						History
+						{t('routine.history')}
 					</button>
 				{/if}
 				<button
@@ -371,13 +379,13 @@
 					class="btn danger"
 					onclick={() => act(() => removeCard(routine, activeCard.id))}
 				>
-					Remove
+					{t('routine.remove')}
 				</button>
 			</div>
 		{/if}
 	</Sheet>
 
-	<Sheet bind:open={blockMenuOpen} title="Superset">
+	<Sheet bind:open={blockMenuOpen} title={t('routine.superset')}>
 		<div class="menu">
 			<button
 				type="button"
@@ -385,7 +393,7 @@
 				disabled={activeBlock <= 0}
 				onclick={() => act(() => moveBlock(routine, activeBlock, activeBlock - 1))}
 			>
-				Move up
+				{t('routine.up')}
 			</button>
 			<button
 				type="button"
@@ -393,7 +401,7 @@
 				disabled={activeBlock >= routine.blocks.length - 1}
 				onclick={() => act(() => moveBlock(routine, activeBlock, activeBlock + 1))}
 			>
-				Move down
+				{t('routine.down')}
 			</button>
 			<button
 				type="button"
@@ -401,21 +409,21 @@
 				disabled={activeBlock >= routine.blocks.length - 1}
 				onclick={() => act(() => linkWithNext(routine, activeBlock))}
 			>
-				Link with next
+				{t('routine.linkNext')}
 			</button>
 			<button type="button" class="btn" onclick={() => act(() => unlinkAll(routine, activeBlock))}>
-				Unlink all
+				{t('routine.unlinkAll')}
 			</button>
 		</div>
 	</Sheet>
 
-	<Sheet bind:open={restOpen} title="Rest after">
+	<Sheet bind:open={restOpen} title={t('routine.restAfter')}>
 		{#if routine.blocks[activeBlock]}
 			{@const last =
 				routine.blocks[activeBlock].cards[routine.blocks[activeBlock].cards.length - 1]}
 			<div class="rest-edit">
 				<Stepper
-					label="rest"
+					label={t('routine.restLabel')}
 					value={last.restAfterSec}
 					step={REST_STEP_SEC}
 					min={MIN_REST_SEC}
@@ -426,14 +434,16 @@
 						save();
 					}}
 				/>
-				<button type="button" class="btn ink" onclick={() => (restOpen = false)}>Done</button>
+				<button type="button" class="btn ink" onclick={() => (restOpen = false)}>
+					{t('routine.done')}
+				</button>
 			</div>
 		{/if}
 	</Sheet>
 
-	<Sheet bind:open={slotOpen} title="Open slot">
+	<Sheet bind:open={slotOpen} title={t('routine.slotTitle')}>
 		<div class="menu">
-			<p class="muted">Pick a muscle group now and the exercise during the workout.</p>
+			<p class="muted">{t('routine.slotBody')}</p>
 			<div class="wrap">
 				{#each MUSCLES as m (m.id)}
 					<button
@@ -442,22 +452,24 @@
 						aria-pressed={slotMuscle === m.id}
 						onclick={() => (slotMuscle = m.id)}
 					>
-						{m.label}
+						{muscleLabel(m.id)}
 					</button>
 				{/each}
 			</div>
-			<button type="button" class="btn primary big" onclick={addSlot}>Add open slot</button>
+			<button type="button" class="btn primary big" onclick={addSlot}>
+				{t('routine.slotAdd')}
+			</button>
 		</div>
 	</Sheet>
 
-	<Sheet bind:open={colorOpen} title="Routine color">
-		<div class="colors" role="radiogroup" aria-label="Accent color">
+	<Sheet bind:open={colorOpen} title={t('routine.colorTitle')}>
+		<div class="colors" role="radiogroup" aria-label={t('routine.accent')}>
 			{#each ACCENTS as accent (accent.id)}
 				<button
 					type="button"
 					role="radio"
 					aria-checked={routine.color === accent.hex}
-					aria-label={accent.name}
+					aria-label={colorName(accent.id)}
 					class="swatch"
 					style:background={accent.hex}
 					onclick={() => {
@@ -470,18 +482,24 @@
 		</div>
 	</Sheet>
 
-	<Sheet bind:open={routineMenuOpen} title={routine.name || 'Routine'}>
+	<Sheet bind:open={routineMenuOpen} title={routine.name || t('routine.fallbackTitle')}>
 		<div class="menu">
-			<button type="button" class="btn" onclick={duplicate}>Duplicate routine</button>
+			<button type="button" class="btn" onclick={duplicate}>
+				{t('routine.duplicate')}
+			</button>
 			{#if confirmDelete}
-				<p>Delete this routine? Past workouts stay in your history.</p>
+				<p>{t('routine.deleteAsk')}</p>
 				<div class="row-actions">
-					<button type="button" class="btn" onclick={() => (confirmDelete = false)}>Keep it</button>
-					<button type="button" class="btn danger" onclick={removeRoutine}>Delete</button>
+					<button type="button" class="btn" onclick={() => (confirmDelete = false)}>
+						{t('routine.keep')}
+					</button>
+					<button type="button" class="btn danger" onclick={removeRoutine}>
+						{t('routine.delete')}
+					</button>
 				</div>
 			{:else}
 				<button type="button" class="btn danger" onclick={() => (confirmDelete = true)}>
-					Delete routine
+					{t('routine.deleteRoutine')}
 				</button>
 			{/if}
 		</div>

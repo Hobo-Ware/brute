@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/state/app.svelte.ts';
+	import { t } from '#lib/i18n/index.svelte.ts';
 	import LibrarySheet from '#lib/ui/LibrarySheet.svelte';
 	import type { Routine } from '#lib/model/types.ts';
 
@@ -28,19 +29,19 @@
 	function summary(r: Routine): string {
 		const cards = r.blocks.reduce((n, b) => n + b.cards.length, 0);
 		const supersets = r.blocks.filter((b) => b.cards.length > 1).length;
-		const parts = [`${cards} exercise${cards === 1 ? '' : 's'}`];
-		if (supersets) parts.push(`${supersets} superset${supersets === 1 ? '' : 's'}`);
+		const parts = [t('routines.exercises', { count: cards })];
+		if (supersets) parts.push(t('routines.supersets', { count: supersets }));
 		return parts.join(' · ');
 	}
 
 	async function create() {
-		const routine = app.createRoutine();
+		const routine = app.createRoutine(t('routines.newName'));
 		await goto(resolve(`/routine?id=${routine.id}`));
 	}
 </script>
 
 <header class="top">
-	<h1>Routines</h1>
+	<h1>{t('routines.title')}</h1>
 </header>
 
 {#if app.goalBanner}
@@ -50,9 +51,9 @@
 			class="banner-toggle"
 			aria-expanded={bannerOpen}
 			onclick={toggleBanner}
-			aria-label={bannerOpen ? 'Collapse goal' : 'Show goal'}
+			aria-label={bannerOpen ? t('routines.collapse') : t('routines.show')}
 		>
-			<span class="eyebrow">Current focus</span>
+			<span class="eyebrow">{t('routines.focus')}</span>
 			<span class="chev" aria-hidden="true">▾</span>
 		</button>
 		{#if bannerOpen}
@@ -61,7 +62,7 @@
 	</section>
 {/if}
 
-<section class="list" aria-label="Your routines">
+<section class="list" aria-label={t('routines.list')}>
 	{#each app.routines as routine (routine.id)}
 		<a
 			class="routine card"
@@ -70,34 +71,36 @@
 		>
 			<span class="swatch" aria-hidden="true"></span>
 			<span class="text">
-				<span class="name">{routine.name || 'Untitled routine'}</span>
+				<span class="name">{routine.name || t('home.untitled')}</span>
 				<span class="meta">{summary(routine)}</span>
 			</span>
 			<span class="go" aria-hidden="true">→</span>
 		</a>
 	{:else}
 		<div class="empty card">
-			<p class="big">No routines yet</p>
+			<p class="big">{t('routines.emptyTitle')}</p>
 			<p class="muted">
-				Build one from the exercise library, or import a backup from the menu on This week.
+				{t('routines.emptyBody')}
 			</p>
 		</div>
 	{/each}
-	<button type="button" class="btn ink big" onclick={create}>+ New routine</button>
+	<button type="button" class="btn ink big" onclick={create}>
+		{t('routines.new')}
+	</button>
 </section>
 
 <section class="library">
-	<h2>Exercise library</h2>
+	<h2>{t('library.title')}</h2>
 	<button type="button" class="lib card" onclick={() => (libraryOpen = true)}>
 		<span class="text">
-			<span class="name">{app.exercises.length} exercises</span>
-			<span class="meta">Browse, change weight steps, add your own</span>
+			<span class="name">{t('library.count', { count: app.exercises.length })}</span>
+			<span class="meta">{t('library.blurb')}</span>
 		</span>
 		<span class="go" aria-hidden="true">→</span>
 	</button>
 </section>
 
-<LibrarySheet bind:open={libraryOpen} title="Exercise library" browse multi={false} />
+<LibrarySheet bind:open={libraryOpen} title={t('library.title')} browse multi={false} />
 
 <style>
 	.top {

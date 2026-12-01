@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { RATINGS, type Rating } from '../model/types.ts';
 	import { vibrate } from './feedback.ts';
+	import { ratingLabel, ratingMeaning, t } from '../i18n/index.svelte.ts';
 
 	interface Props {
 		value: Rating | null;
@@ -16,7 +17,6 @@
 	let pointer: number | null = null;
 
 	const shown = $derived(current ?? 3);
-	const info = $derived(RATINGS[shown - 1]);
 	const at = (r: number) => `calc(26px + (100% - 52px) * ${(r - 1) / 4})`;
 
 	function fromX(clientX: number): Rating {
@@ -72,12 +72,12 @@
 
 <div class="rating" class:unset={current === null} class:dragging>
 	{#if rate}
-		<p class="ask">How hard was it?</p>
+		<p class="ask">{t('rating.ask')}</p>
 		<div class="slider">
 			<div class="bubble-lane" aria-hidden="true">
 				<div class="bubble r{shown}" style:left={at(shown)}>
 					{#key shown}
-						<span class="word">{current === null ? 'Slide me' : info.label}</span>
+						<span class="word">{current === null ? t('rating.slide') : ratingLabel(shown)}</span>
 					{/key}
 				</div>
 			</div>
@@ -86,11 +86,13 @@
 				bind:this={track}
 				role="slider"
 				tabindex="0"
-				aria-label="How hard was it"
+				aria-label={t('rating.slider')}
 				aria-valuemin={1}
 				aria-valuemax={5}
 				aria-valuenow={current ?? undefined}
-				aria-valuetext={current === null ? 'not rated' : `${info.label}, ${info.meaning}`}
+				aria-valuetext={current === null
+					? t('rating.notRated')
+					: `${ratingLabel(shown)}, ${ratingMeaning(shown)}`}
 				onpointerdown={down}
 				onpointermove={move}
 				onpointerup={up}
@@ -108,7 +110,7 @@
 				<span>GRRR</span>
 			</div>
 			<p class="meaning" aria-live="polite">
-				{current === null ? 'Let go to finish the card' : info.meaning}
+				{current === null ? t('rating.letGo') : ratingMeaning(shown)}
 			</p>
 		</div>
 	{/if}

@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/state/app.svelte.ts';
+	import { exerciseName, t } from '#lib/i18n/index.svelte.ts';
 	import type { Exercise, Rating, Side } from '#lib/model/types.ts';
 	import {
 		completeCard,
@@ -215,19 +216,19 @@
 
 {#if !session}
 	<div class="empty">
-		<h1>No workout running</h1>
-		<p class="muted">Start one from This week.</p>
-		<a class="btn primary" href={resolve('/')}>Go to This week</a>
+		<h1>{t('workout.none')}</h1>
+		<p class="muted">{t('workout.noneHint')}</p>
+		<a class="btn primary" href={resolve('/')}>{t('workout.home')}</a>
 	</div>
 {:else}
 	<div class="workout" style:--accent={session.color}>
 		<header class="top">
-			<a class="icon-btn back" href={resolve('/')} aria-label="Back to This week">
+			<a class="icon-btn back" href={resolve('/')} aria-label={t('workout.back')}>
 				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
 			</a>
 			<div class="titles">
-				<h1>{session.routineName || 'Workout'}</h1>
-				<span class="elapsed" aria-label="Time so far">{clock(elapsed)}</span>
+				<h1>{session.routineName || t('summary.workout')}</h1>
+				<span class="elapsed" aria-label={t('workout.elapsed')}>{clock(elapsed)}</span>
 			</div>
 			<button
 				type="button"
@@ -238,11 +239,11 @@
 					finishOpen = true;
 				}}
 			>
-				Finish
+				{t('workout.finish')}
 			</button>
 		</header>
 
-		<ol class="blocks" bind:this={list} aria-label="Workout cards">
+		<ol class="blocks" bind:this={list} aria-label={t('workout.cards')}>
 			{#each session.blocks as block, bi (block.id)}
 				{@const superset = block.logs.length > 1}
 				<li
@@ -258,7 +259,7 @@
 					}}
 				>
 					{#if superset}
-						<div class="ss-label" data-grab>Superset · rounds</div>
+						<div class="ss-label" data-grab>{t('workout.superset')}</div>
 					{/if}
 					<div class="cards">
 						{#each block.logs as log, li (log.card.id)}
@@ -316,11 +317,11 @@
 				finishOpen = true;
 			}}
 		>
-			Finish workout
+			{t('workout.finishBottom')}
 		</button>
 	</div>
 
-	<Sheet bind:open={menuOpen} title={menuLog ? cardTitle(menuLog.card, lookup) : 'Card'}>
+	<Sheet bind:open={menuOpen} title={menuLog ? cardTitle(menuLog.card, lookup) : t('workout.card')}>
 		{#if menuLog && menuRef}
 			{@const started = logStarted(menuLog)}
 			{@const alt = menuLog.card.alternative}
@@ -331,7 +332,9 @@
 						class="btn"
 						onclick={() => menuAction((ref) => swapAlternative(logAt(ref), app.progress))}
 					>
-						Swap for {app.exercise(alt.exerciseId)?.name ?? 'the other one'}
+						{t('workout.swapFor', {
+							name: exerciseName(app.exercise(alt.exerciseId)) ?? t('workout.theOther')
+						})}
 					</button>
 				{/if}
 				{#if alt && isFinishedLog(menuLog) && started}
@@ -340,7 +343,7 @@
 						class="btn"
 						onclick={() => menuAction((ref) => doOtherToo(session, ref, app.progress))}
 					>
-						Do the other one too
+						{t('workout.doOtherToo')}
 					</button>
 				{/if}
 				{#if menuLog.card.openSlot && !started && !isFinishedLog(menuLog)}
@@ -353,7 +356,7 @@
 							pickOpen = true;
 						}}
 					>
-						{menuLog.card.target ? 'Pick another exercise' : 'Pick an exercise'}
+						{menuLog.card.target ? t('workout.pickAnother') : t('workout.pickOne')}
 					</button>
 				{/if}
 				{#if (menuLog.card.optional || menuLog.card.openSlot) && !isFinishedLog(menuLog)}
@@ -362,7 +365,7 @@
 						class="btn"
 						onclick={() => menuAction((ref) => skipCard(logAt(ref), iso()))}
 					>
-						Skip this one
+						{t('workout.skip')}
 					</button>
 				{/if}
 				{#if isFinishedLog(menuLog)}
@@ -371,7 +374,7 @@
 						class="btn"
 						onclick={() => menuAction((ref) => reopenCard(logAt(ref)))}
 					>
-						Open again
+						{t('workout.openAgain')}
 					</button>
 				{/if}
 				{#if menuRef.block > 0}
@@ -380,7 +383,7 @@
 						class="btn"
 						onclick={() => menuAction((ref) => moveBlock(session, ref.block, ref.block - 1))}
 					>
-						Move up
+						{t('workout.up')}
 					</button>
 				{/if}
 				{#if menuRef.block < session.blocks.length - 1}
@@ -389,7 +392,7 @@
 						class="btn"
 						onclick={() => menuAction((ref) => moveBlock(session, ref.block, ref.block + 1))}
 					>
-						Move down
+						{t('workout.down')}
 					</button>
 				{/if}
 				{#if menuLog.card.target}
@@ -401,7 +404,7 @@
 							historyOpen = true;
 						}}
 					>
-						History
+						{t('workout.history')}
 					</button>
 				{/if}
 			</div>
@@ -416,27 +419,27 @@
 
 	<LibrarySheet
 		bind:open={pickOpen}
-		title={pickLog?.card.openSlot?.label || 'Pick an exercise'}
+		title={pickLog?.card.openSlot?.label || t('workout.pickOne')}
 		multi={false}
 		muscle={pickLog?.card.openSlot?.muscle ?? null}
 		onpick={pickSlot}
 	/>
 
-	<Sheet bind:open={finishOpen} title="Finish workout?">
+	<Sheet bind:open={finishOpen} title={t('workout.finishTitle')}>
 		<div class="menu">
 			{#if !allRequired}
-				<p class="muted">Some cards are not done yet. They stay unlogged.</p>
+				<p class="muted">{t('workout.notDone')}</p>
 			{/if}
 			<button type="button" class="btn primary big" onclick={() => void finish()}>
-				Finish and see summary
+				{t('workout.finishGo')}
 			</button>
 			{#if confirmDiscard}
 				<button type="button" class="btn danger" onclick={() => void discard()}>
-					Yes, throw this workout away
+					{t('workout.confirmDiscard')}
 				</button>
 			{:else}
 				<button type="button" class="btn ghost" onclick={() => (confirmDiscard = true)}>
-					Discard workout
+					{t('workout.discard')}
 				</button>
 			{/if}
 		</div>

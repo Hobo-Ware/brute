@@ -8,6 +8,7 @@
 	import { loadFonts } from '#lib/ui/fonts.ts';
 	import { registerServiceWorker } from '#lib/ui/sw.ts';
 	import { app } from '#lib/state/app.svelte.ts';
+	import { language, setLanguage } from '#lib/i18n/index.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -16,11 +17,16 @@
 	const tabPaths: string[] = [resolve('/'), resolve('/routines')];
 	const showTabs = $derived(tabPaths.includes(page.url.pathname));
 
+	$effect(() => {
+		document.documentElement.lang = language.current;
+	});
+
 	onMount(() => {
 		void Promise.all([loadFonts(), app.init()]).then(async () => {
 			if (app.activeSession && app.settings.workoutOpen && page.url.pathname === resolve('/')) {
 				await goto(resolve('/workout'), { replaceState: true });
 			}
+			if (app.settings.language) setLanguage(app.settings.language);
 			ready = true;
 			rememberScreen();
 			document.documentElement.dataset.ready = 'true';

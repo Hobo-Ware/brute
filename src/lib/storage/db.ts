@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie';
 import { LIBRARY } from '../model/library.ts';
 import type { Backup, Exercise, Routine, Schedule, Session } from '../model/types.ts';
 import { BACKUP_VERSION } from './backup.ts';
+import type { Lang } from '../i18n/index.svelte.ts';
 
 export const DATA_VERSION = 1;
 
@@ -10,13 +11,15 @@ export interface Settings {
 	lastExportAt: string | null;
 	activeSessionId: string | null;
 	workoutOpen: boolean;
+	language: Lang | null;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
 	soundOn: true,
 	lastExportAt: null,
 	activeSessionId: null,
-	workoutOpen: false
+	workoutOpen: false,
+	language: null
 };
 
 interface MetaRow {
