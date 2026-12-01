@@ -1,0 +1,44 @@
+import { Hono } from 'hono';
+import { createMiddleware } from 'hono/factory';
+import { createAuth } from './auth.ts';
+import { backupRoutes } from './backup.ts';
+import type { AppEnv } from './env.ts';
+
+const sessionMiddleware = createMiddleware<AppEnv>(async (c, next) => {
+	const auth = createAuth(c.env);
+	c.set('auth', auth);
+	const result = await auth.api.getSession({ headers: c.req.raw.headers });
+	c.set('user', result?.user ?? null);
+	await next();
+});
+
+export const app = new Hono<AppEnv>();
+
+app.use('/api/*', async (c, next) => {
+	await next();
+	c.header('cache-control', 'no-store');
+});
+
+app.use('/api/*', sessionMiddleware);
+
+const SIGNUP_PATHS = new Set([
+	'/api/auth/passkey/generate-register-options',
+	'/api/auth/passkey/verify-registration'
+]);
+
+app.use('/api/auth/*', async (c, next) => {
+	if (SIGNUP_PATHS.has(c.req.path)) {
+		const key = c.req.header('cf-connecting-ip') ?? 'unknown';
+		const { success } = await c.env.SIGNUP_LIMIT.limit({ key });
+		if (!success) return c.json({ error: 'rate_limited' }, 429);
+	}
+	await next();
+});
+
+app.on(['GET', 'POST'], '/api/auth/*', (c) => c.var.auth.handler(c.req.raw));
+
+app.route('/api/backup', backupRoutes);
+
+app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404));
+
+export default app;

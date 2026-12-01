@@ -9,9 +9,10 @@
 		"scripts",
 		"tests",
 		"vite.config.ts",
+		"drizzle.config.ts",
 		"prettier.config.js",
 		"eslint.config.js",
 		"playwright.config.ts"
 	],
-	"exclude": ["src/service-worker"]
+	"exclude": ["src/service-worker", "src/worker"]
 }
