@@ -40,7 +40,10 @@ export async function newRoutine(page: Page, name: string, exercises: string[]):
 	const sheet = page.getByRole('dialog', { name: 'Add exercises' });
 	for (const ex of exercises) {
 		await sheet.getByLabel('Search exercises').fill(ex);
-		await sheet.getByRole('button', { name: new RegExp(`^\\d* ?${escape(ex)}`) }).first().click();
+		await sheet
+			.getByRole('button', { name: new RegExp(`^\\d* ?${escape(ex)}`) })
+			.first()
+			.click();
 	}
 	await sheet.getByRole('button', { name: `Add ${exercises.length} exercise` }).click();
 	await expect(sheet).toBeHidden();
@@ -52,4 +55,8 @@ function escape(s: string): string {
 
 export function cardNames(page: Page): Promise<string[]> {
 	return page.locator('[data-unit="card"] .name').allInnerTexts();
+}
+
+export async function sheetsClosed(page: Page): Promise<void> {
+	await expect(page.locator('dialog[open]')).toHaveCount(0);
 }
