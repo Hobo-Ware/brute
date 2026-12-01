@@ -1,0 +1,12 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "liftpop",
+	"compatibility_date": "2026-11-01",
+	"assets": {
+		"directory": "./build",
+		"not_found_handling": "single-page-application",
+		"html_handling": "drop-trailing-slash"
+	},
+	"routes": [{ "pattern": "liftpop.hoboware.dev", "custom_domain": true }],
+	"observability": { "enabled": false }
+}
