@@ -27,6 +27,8 @@ class AppState {
 	goalBanner = $state('');
 	settings = $state<Settings>({ ...DEFAULT_SETTINGS });
 
+	onFinish: (() => void) | null = null;
+
 	#db: BruteDB | null = null;
 	#writes: Promise<unknown> = Promise.resolve();
 
@@ -201,6 +203,7 @@ class AppState {
 		session.restEndsAt = null;
 		this.saveSession(session);
 		if (this.settings.activeSessionId === session.id) this.saveSettings({ activeSessionId: null });
+		this.onFinish?.();
 	}
 
 	discardSession(session: Session): void {

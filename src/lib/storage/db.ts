@@ -53,7 +53,7 @@ export class BruteDB extends Dexie {
 	}
 }
 
-async function readMeta<T>(db: BruteDB, key: string, fallback: T): Promise<T> {
+export async function readMeta<T>(db: BruteDB, key: string, fallback: T): Promise<T> {
 	const row = await db.meta.get(key);
 	return row ? (row.value as T) : fallback;
 }
