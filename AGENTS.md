@@ -18,7 +18,8 @@ it. Never drift from it silently.
 - The cases in section 8 of the spec are fixed. Do not change an expected value
   to make a test pass.
 - A fix never regresses what already works.
-- No accounts, server calls, analytics or third-party requests at runtime.
+- No analytics or third-party requests at runtime. The only server calls are the
+  opt-in cloud backup to the app's own Worker.
 - Use plain hyphens in commits, pull requests and interface text.
 
 ## Commands

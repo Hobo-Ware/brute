@@ -10,16 +10,16 @@ This spec is the source of truth. "Must" means v1 does not ship without it.
 | Topic | Decision |
 | --- | --- |
 | Platform | Installable web app (PWA), phone first. Android Chrome is the main target, iOS Safari must also work. |
-| Data | Stored only on the device. No accounts, no server, no analytics. |
+| Data | Stored on the device. No analytics. The only server call is the opt-in cloud backup (section 10a). |
 | Offline | Everything works with no network after the first load. |
-| Backup | Export and import one JSON file. |
+| Backup | Export and import one JSON file, plus an opt-in cloud backup protected by a passkey. |
 | Units | Kilograms only. |
 | Language | English interface. Names and notes accept any script, including Cyrillic. |
 | Theme | Light only. |
 | Week | Monday to Sunday, in the device's time zone. |
 | License | GPL-3.0-or-later. |
 
-**Not in v1:** accounts, sync, sharing, nutrition, body measurements, warm-up
+**Not in v1:** email or password accounts, sync between live devices, sharing, nutrition, body measurements, warm-up
 sets, pounds, dark theme, translated interface, charts, notifications while the
 phone is locked.
 
@@ -58,7 +58,7 @@ A bottom bar with two tabs:
 1. **This week** (home)
 2. **Routines** (builder and exercise library)
 
-A small menu on the home screen holds backup, restore and the goal banner text.
+A small menu on the home screen holds backup, restore, the cloud backup and the goal banner text.
 
 ## 4. This week
 
@@ -459,6 +459,41 @@ and targets, so editing a routine never rewrites history.
   migration and a test.
 - Personal routines and training data never go into this repository.
 
+## 10a. Cloud backup
+
+Opt-in. The app works fully offline and never calls the server until the user
+turns this on.
+
+- **Turn on backup** creates a passkey (Face ID, fingerprint or screen lock).
+  There is no email and no password. The server keeps one user row, the passkey
+  public key and one backup per user.
+- **What is stored:** the same JSON that Export writes, gzipped and then sealed
+  on the phone. The server holds `{ v: 1, encrypted: true, gzip: true, iv, data }`
+  with base64 fields. It never sees the key.
+- **Encryption:** the key comes from the passkey's PRF extension, evaluated on a
+  fixed app salt (SHA-256 of `brute-backup-v1`), then HKDF-SHA-256 into an
+  AES-GCM 256 key. The key is non-extractable and kept in IndexedDB so uploads
+  need no prompt. A passkey synced by iCloud or Google gives the same key on a
+  new phone.
+- **Fallback:** if the phone or passkey has no PRF, the backup is stored as
+  `{ v: 1, encrypted: false, gzip: true, data }`. It is then protected by the account only,
+  and the menu says so in one line.
+- **When it uploads:** after each finished workout, debounced so a burst makes
+  one upload, and on **Back up now**. A failed upload never blocks the workout
+  flow. The menu shows the last error in one muted line.
+- **Restore:** **Restore from backup** signs in with the passkey, downloads and
+  decrypts, then shows the same preview as a file import with Merge or a
+  confirmed Replace. Backup turns on for that phone only after the import is
+  applied.
+- **Turn off backup** deletes the backup, the passkeys, the sessions and the
+  user from the server.
+- **Limits:** one backup per user, request body at most 1,500,000 bytes (a
+  Cloudflare D1 row holds about 2 MB), which is why the JSON is gzipped first.
+  A bigger backup shows a message that points to the backup file. Sign-up
+  requests are rate limited to 10 a minute per address. A session lasts one
+  year. The service worker never caches or intercepts `/api/*`.
+- **No third parties:** the only requests are to the app's own origin.
+
 ## 11. Stack
 
 | Part | Choice |
@@ -466,13 +501,14 @@ and targets, so editing a routine never rewrites history.
 | Framework | SvelteKit with Svelte 5, TypeScript strict, `adapter-static` |
 | Package manager | bun |
 | Storage | IndexedDB (Dexie, or a similarly small wrapper) |
+| Cloud backup | Hono Worker, better-auth passkey plugin, Cloudflare D1 via drizzle-orm |
 | PWA | SvelteKit service worker, web manifest, maskable icon |
 | Animation | Svelte's built-in motion and `animate:flip`, `canvas-confetti` |
 | Drag and drop | pointer events. A library is fine if it can do the superset snap |
 | Tests | Vitest for logic, Playwright for flows at 390×844 |
 | Quality | ESLint, Prettier, `svelte-check` |
 | CI | GitHub Actions running the full gate on every pull request |
-| Hosting | static files on Cloudflare Workers at `brute.hoboware.dev` |
+| Hosting | static files on Cloudflare Workers at `brute.hoboware.dev`, with the same Worker answering `/api/*` for the cloud backup |
 
 Use the latest stable versions. The app's address must be final before real
 training data goes in: on-device storage belongs to one web address.
@@ -505,6 +541,7 @@ Each step ends with the gate passing and one or more commits.
 - [ ] Start the same routine again and see the suggested weights and messages.
 - [ ] Export, clear all data, import, and get the same data back.
 - [ ] The app loads and runs with the network off.
+- [ ] Turn on cloud backup, finish a workout, clear all data, restore, and get the same data back.
 - [ ] It installs to the home screen.
 - [ ] No layout shift, console errors or sideways scroll at 360px and 430px.
 - [ ] Reduce motion removes confetti and springs.
