@@ -242,3 +242,23 @@ test('starting the same routine again shows suggested weights and messages', asy
 		card(page, 'Lat Pulldown').getByRole('button', { name: /^Set 1: 32.5 kg × 8/ })
 	).toBeVisible();
 });
+
+test('reloading This week stays there when a workout is open in the background', async ({
+	page
+}) => {
+	await importBackup(page, demoBackup());
+	await startRoutine(page, 'Quick Pull');
+	await expect(page).toHaveURL(/\/workout$/);
+
+	await page.getByRole('link', { name: 'Back to This week' }).click();
+	await expect(page.getByRole('heading', { name: 'This week' })).toBeVisible();
+	await page.reload();
+	await expect(page.locator('html[data-ready="true"]')).toHaveCount(1);
+	await expect(page).not.toHaveURL(/\/workout$/);
+	await expect(page.locator('a.resume')).toBeVisible();
+
+	await page.locator('a.resume').click();
+	await expect(page).toHaveURL(/\/workout$/);
+	await open(page, '/');
+	await expect(page).toHaveURL(/\/workout$/);
+});
