@@ -202,6 +202,8 @@
 <style>
 	.wcard {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		min-width: 0;
 		gap: 12px;
 		padding: 14px;
 		border: var(--border);
@@ -233,7 +235,7 @@
 
 	.head {
 		display: flex;
-		align-items: flex-start;
+		align-items: center;
 		gap: 10px;
 		touch-action: pan-y;
 		user-select: none;
@@ -290,12 +292,14 @@
 
 	.menu {
 		flex: none;
+		margin: -8px -6px -8px 0;
 		font-size: 22px;
 		font-weight: 900;
 	}
 
 	.body {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 10px;
 	}
 
@@ -336,6 +340,7 @@
 
 	.sets {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 8px;
 	}
 

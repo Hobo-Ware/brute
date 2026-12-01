@@ -453,6 +453,7 @@
 
 	.workout {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 14px;
 		padding-bottom: 24px;
 	}
@@ -466,9 +467,7 @@
 		gap: 10px;
 		margin: 0 -16px;
 		padding: calc(8px + var(--safe-top)) 16px 10px;
-		background: color-mix(in srgb, var(--bg) 92%, transparent);
-		backdrop-filter: blur(8px);
-		-webkit-backdrop-filter: blur(8px);
+		background: var(--bg);
 		border-bottom: 2px solid var(--line-soft);
 	}
 
@@ -511,11 +510,13 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 14px;
 	}
 
 	.block {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 10px;
 		scroll-margin-top: calc(84px + var(--safe-top));
 	}
@@ -543,6 +544,7 @@
 
 	.cards {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 10px;
 	}
 
