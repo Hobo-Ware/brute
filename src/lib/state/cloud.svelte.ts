@@ -100,7 +100,7 @@ class CloudState {
 	}, UPLOAD_WAIT_MS);
 
 	async load(): Promise<void> {
-		this.available = typeof window !== 'undefined' && 'PublicKeyCredential' in window;
+		this.available = typeof window !== 'undefined' && !!window.PublicKeyCredential;
 		const row = await readMeta<Partial<CloudRow> | null>(app.db, 'cloud', null);
 		this.enabled = row?.enabled === true;
 		this.encrypted = row?.encrypted === true;
