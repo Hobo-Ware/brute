@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { goto, onNavigate } from '$app/navigation';
+	import { afterNavigate, goto, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import TabBar from '#lib/ui/TabBar.svelte';
@@ -18,13 +18,23 @@
 
 	onMount(() => {
 		void Promise.all([loadFonts(), app.init()]).then(async () => {
-			if (app.activeSession && page.url.pathname === resolve('/')) {
+			if (app.activeSession && app.settings.workoutOpen && page.url.pathname === resolve('/')) {
 				await goto(resolve('/workout'), { replaceState: true });
 			}
 			ready = true;
+			rememberScreen();
 			document.documentElement.dataset.ready = 'true';
 		});
 		registerServiceWorker();
+	});
+
+	function rememberScreen() {
+		const workoutOpen = page.url.pathname === resolve('/workout');
+		if (app.settings.workoutOpen !== workoutOpen) app.saveSettings({ workoutOpen });
+	}
+
+	afterNavigate(() => {
+		if (ready) rememberScreen();
 	});
 
 	onNavigate((navigation) => {
@@ -57,6 +67,6 @@
 	}
 
 	.shell.with-tabs {
-		padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 32px);
+		padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 8px);
 	}
 </style>

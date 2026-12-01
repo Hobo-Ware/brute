@@ -158,3 +158,22 @@ for (const width of [360, 430]) {
 		});
 	});
 }
+
+test('tab pages do not scroll into blank space when the content fits', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 640 });
+	await importBackup(page, demoBackup());
+	await open(page, '/');
+	const gap = await page.evaluate(() => {
+		const bar = document.querySelector('nav .bar')!.getBoundingClientRect();
+		const shell = document.querySelector('.shell')!;
+		const last = [...shell.querySelectorAll('*')].reduce(
+			(max, el) => Math.max(max, el.getBoundingClientRect().bottom),
+			0
+		);
+		return {
+			overflow: document.scrollingElement!.scrollHeight - innerHeight,
+			room: bar.top - last
+		};
+	});
+	expect(gap.room > 0 ? gap.overflow : 0).toBeLessThanOrEqual(0);
+});

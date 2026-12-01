@@ -9,12 +9,14 @@ export interface Settings {
 	soundOn: boolean;
 	lastExportAt: string | null;
 	activeSessionId: string | null;
+	workoutOpen: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
 	soundOn: true,
 	lastExportAt: null,
-	activeSessionId: null
+	activeSessionId: null,
+	workoutOpen: false
 };
 
 interface MetaRow {

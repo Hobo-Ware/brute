@@ -150,7 +150,9 @@ slots are always optional.
 - Start creates a **session**: a copy of the routine with this session's
   targets. Changing the session never changes the routine unless asked.
 - Every action is saved at once. Closing the app or reloading resumes the
-  session where it was.
+  session where it was. The app reopens on the workout only when the workout
+  was the last screen shown; from any other screen, This week shows a Resume
+  card instead.
 - One session can be active at a time.
 - The screen is kept awake while a workout is open, where the browser supports
   the Wake Lock API.
