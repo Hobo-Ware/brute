@@ -48,6 +48,8 @@ function starPoints(cx: number, cy: number, spikes: number, outer: number, inner
 	return points.join(' ');
 }
 
+export const POW_MS = 1700;
+
 export function pow(color: string, x: number, y: number): void {
 	if (reducedMotion()) return;
 	const size = 220;
@@ -64,12 +66,18 @@ export function pow(color: string, x: number, y: number): void {
 	document.body.append(el);
 	const anim = el.animate(
 		[
-			{ transform: 'scale(0.2) rotate(-20deg)', opacity: 0 },
-			{ transform: 'scale(1.12) rotate(4deg)', opacity: 1, offset: 0.35 },
-			{ transform: 'scale(1) rotate(0deg)', opacity: 1, offset: 0.7 },
+			{
+				transform: 'scale(0.2) rotate(-20deg)',
+				opacity: 0,
+				easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)'
+			},
+			{ transform: 'scale(1.12) rotate(4deg)', opacity: 1, offset: 0.16, easing: 'ease-out' },
+			{ transform: 'scale(1) rotate(0deg)', opacity: 1, offset: 0.28, easing: 'ease-in-out' },
+			{ transform: 'scale(1.04) rotate(-1deg)', opacity: 1, offset: 0.55, easing: 'ease-in-out' },
+			{ transform: 'scale(1) rotate(0deg)', opacity: 1, offset: 0.78, easing: 'ease-in' },
 			{ transform: 'scale(1.3) rotate(2deg)', opacity: 0 }
 		],
-		{ duration: 820, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' }
+		{ duration: POW_MS }
 	);
 	anim.onfinish = () => el.remove();
 	void confetti({
@@ -77,7 +85,7 @@ export function pow(color: string, x: number, y: number): void {
 		spread: 360,
 		startVelocity: 26,
 		gravity: 0.6,
-		ticks: 90,
+		ticks: 180,
 		scalar: 0.8,
 		shapes: ['circle'],
 		origin: { x: x / window.innerWidth, y: y / window.innerHeight },
