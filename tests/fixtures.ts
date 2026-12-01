@@ -142,7 +142,7 @@ export async function importBackup(page: Page, backup: unknown): Promise<void> {
 }
 
 export async function startRoutine(page: Page, name: string): Promise<void> {
-	await page.getByRole('button', { name: 'Start another routine' }).click();
+	await page.getByRole('button', { name: 'Start a different routine' }).click();
 	await page.getByRole('dialog', { name: 'Start a workout' }).getByRole('button', { name }).click();
 	await expect(page).toHaveURL(/\/workout$/);
 }

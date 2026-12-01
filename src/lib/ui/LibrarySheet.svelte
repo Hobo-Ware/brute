@@ -15,6 +15,7 @@
 		type SideMode
 	} from '../model/types.ts';
 	import { formatKg } from './format.ts';
+	import { edgeFade } from './edgeFade.ts';
 
 	interface Props {
 		open: boolean;
@@ -255,7 +256,7 @@
 				aria-label="Search exercises"
 				bind:value={query}
 			/>
-			<div class="scroller" role="group" aria-label="Muscle group">
+			<div class="scroller" role="group" aria-label="Muscle group" {@attach edgeFade}>
 				{#each MUSCLES as m (m.id)}
 					<button
 						type="button"
@@ -267,7 +268,7 @@
 					</button>
 				{/each}
 			</div>
-			<div class="scroller" role="group" aria-label="Equipment">
+			<div class="scroller" role="group" aria-label="Equipment" {@attach edgeFade}>
 				{#each EQUIPMENT_GROUPS as g (g.id)}
 					<button
 						type="button"
@@ -283,7 +284,9 @@
 		<ul class="list">
 			<li>
 				<button type="button" class="item custom-row" onclick={startCustom}>
-					<span class="plus" aria-hidden="true">+</span>
+					<span class="plus" aria-hidden="true">
+						<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+					</span>
 					<span class="name">Custom exercise</span>
 				</button>
 			</li>
@@ -346,6 +349,23 @@
 		margin: 0 -20px;
 		padding: 2px 20px;
 		scrollbar-width: none;
+		--fade-l: 0px;
+		--fade-r: 0px;
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			#000 var(--fade-l),
+			#000 calc(100% - var(--fade-r)),
+			transparent
+		);
+	}
+
+	.scroller:global(.more-left) {
+		--fade-l: 44px;
+	}
+
+	.scroller:global(.more-right) {
+		--fade-r: 56px;
 	}
 
 	.list {
@@ -403,8 +423,16 @@
 	}
 
 	.plus {
-		font-size: 22px;
 		border-style: dashed;
+	}
+
+	.plus svg {
+		width: 18px;
+		height: 18px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 3;
+		stroke-linecap: round;
 	}
 
 	.name {

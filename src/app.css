@@ -17,7 +17,7 @@
 	--shadow-lift: 0 18px 32px -10px rgb(31 27 22 / 0.35);
 	--tap: 48px;
 	--col: 480px;
-	--tabbar-h: 68px;
+	--tabbar-h: 76px;
 	--safe-bottom: env(safe-area-inset-bottom, 0px);
 	--safe-top: env(safe-area-inset-top, 0px);
 	--font: 'Rubik', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
