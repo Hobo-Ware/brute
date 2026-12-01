@@ -136,6 +136,15 @@ describe('backup validation', () => {
 		expect(backup.schedule).toEqual({ usual: {}, overrides: {} });
 	});
 
+	it('reads a routine color given as a palette name', () => {
+		const routine = { ...sampleRoutine('Starter'), color: 'lilac' };
+		const backup = parseBackup(
+			{ app: 'brute', version: 1, exercises: [], routines: [routine] },
+			known
+		);
+		expect(backup.routines[0].color).toBe('#B79CFF');
+	});
+
 	it('rejects a file that is not JSON', () => {
 		expect(() => backupFromText('{nope', known)).toThrow(BackupError);
 	});
