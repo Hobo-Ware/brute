@@ -1,0 +1,94 @@
+<script lang="ts">
+	import { fade } from 'svelte/transition';
+	import { clock } from './format.ts';
+	import { reducedMotion } from './feedback.ts';
+
+	interface Props {
+		endsAt: number;
+		startedAt: number;
+		now: number;
+		onshift: (seconds: number) => void;
+		onskip: () => void;
+	}
+
+	let { endsAt, startedAt, now, onshift, onskip }: Props = $props();
+
+	const left = $derived(Math.max(0, (endsAt - now) / 1000));
+	const total = $derived(Math.max(1, (endsAt - startedAt) / 1000));
+	const ratio = $derived(Math.min(1, left / total));
+</script>
+
+<div
+	class="rest"
+	role="timer"
+	aria-label="Rest timer"
+	in:fade={{ duration: reducedMotion() ? 0 : 160 }}
+>
+	<div class="bar" aria-hidden="true">
+		<div class="fill" style:transform={`scaleX(${ratio})`}></div>
+	</div>
+	<div class="row">
+		<span class="label">Rest</span>
+		<span class="time" data-testid="rest-left">{clock(left)}</span>
+		<button type="button" class="chip" onclick={() => onshift(-15)}>-15s</button>
+		<button type="button" class="chip" onclick={() => onshift(15)}>+15s</button>
+		<button type="button" class="chip skip" onclick={onskip}>Skip</button>
+	</div>
+</div>
+
+<style>
+	.rest {
+		display: grid;
+		gap: 8px;
+		padding: 10px 12px;
+		border: 2px solid var(--line);
+		border-radius: var(--radius-sm);
+		background: var(--paper);
+		box-shadow: var(--shadow);
+	}
+
+	.bar {
+		height: 10px;
+		border-radius: 999px;
+		background: var(--wash);
+		overflow: hidden;
+	}
+
+	.fill {
+		height: 100%;
+		background: var(--accent);
+		transform-origin: left center;
+		transition: transform 250ms linear;
+	}
+
+	.row {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.label {
+		font-size: 13px;
+		font-weight: 800;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--ink-soft);
+	}
+
+	.time {
+		flex: 1;
+		font-size: 24px;
+		font-weight: 900;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.chip {
+		min-height: 48px;
+		min-width: 52px;
+	}
+
+	.skip {
+		background: var(--ink);
+		color: var(--bg);
+	}
+</style>

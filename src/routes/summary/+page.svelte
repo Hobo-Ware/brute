@@ -1,1 +1,218 @@
-<h1>Summary</h1>
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
+	import { app } from '#lib/state/app.svelte.ts';
+	import { suggestFor } from '#lib/engine/history.ts';
+	import { RATINGS } from '#lib/model/types.ts';
+	import { applyOrder, logStarted, orderChanged, setsDone, volumeG } from '#lib/workout/flow.ts';
+	import { cardTitle } from '#lib/ui/cardText.ts';
+	import { duration, tonnes } from '#lib/ui/format.ts';
+	import { burst } from '#lib/ui/feedback.ts';
+
+	const id = $derived(page.url.searchParams.get('id'));
+	const session = $derived(app.sessions.find((s) => s.id === id && s.finishedAt));
+	const routine = $derived(session ? app.routineMap.get(session.routineId) : undefined);
+	const lookup = (exerciseId: string) => app.exercise(exerciseId);
+	let orderKept = $state(false);
+
+	const logs = $derived(session ? session.blocks.flatMap((b) => b.logs) : []);
+	const upgrades = $derived(
+		logs.flatMap((log) => {
+			const target = log.card.target;
+			if (!target || !logStarted(log)) return [];
+			const badges = (suggestFor(log.card, target, app.progress)?.badges ?? []).filter((b) =>
+				b.startsWith('✨')
+			);
+			return badges.map((badge) => ({ name: cardTitle(log.card, lookup), badge }));
+		})
+	);
+	const canKeepOrder = $derived(!!session && !!routine && orderChanged(session, routine));
+
+	onMount(() => {
+		if (session) burst(session.color, { x: 0.5, y: 0.3 });
+	});
+
+	function keepOrder() {
+		if (!session || !routine) return;
+		applyOrder($state.snapshot(session), routine);
+		app.saveRoutine(routine);
+		orderKept = true;
+	}
+</script>
+
+{#if !session}
+	<div class="empty">
+		<h1>Nothing to show</h1>
+		<a class="btn primary" href={resolve('/')}>Go to This week</a>
+	</div>
+{:else}
+	<div class="summary" style:--accent={session.color}>
+		<header class="hero">
+			<span class="eyebrow">Workout done</span>
+			<h1>{session.routineName || 'Workout'}</h1>
+			<p class="cheer">Nice work. That's in the books.</p>
+		</header>
+
+		<dl class="stats">
+			<div>
+				<dt>Time</dt>
+				<dd>{duration(Date.parse(session.finishedAt!) - Date.parse(session.startedAt))}</dd>
+			</div>
+			<div>
+				<dt>Sets</dt>
+				<dd>{setsDone(session)}</dd>
+			</div>
+			<div>
+				<dt>Volume</dt>
+				<dd>{tonnes(volumeG(session, lookup))}</dd>
+			</div>
+		</dl>
+
+		<section class="card block">
+			<h2>Unlocked for next time</h2>
+			{#if upgrades.length}
+				<ul class="upgrades">
+					{#each upgrades as u (u.name + u.badge)}
+						<li><strong>{u.name}</strong> <span>{u.badge}</span></li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="muted">No upgrades this time. Same targets next time, you've got this.</p>
+			{/if}
+		</section>
+
+		<section class="card block">
+			<h2>Cards</h2>
+			<ul class="logs">
+				{#each logs as log (log.card.id)}
+					{@const done = log.sets.filter((s) => s.doneAt).length}
+					<li class:skipped={!logStarted(log)}>
+						<span class="name">{cardTitle(log.card, lookup)}</span>
+						<span class="meta">
+							{logStarted(log) ? `${done}/${log.sets.length} sets` : 'skipped'}
+							{#if log.rating}· {RATINGS[log.rating - 1].label}{/if}
+						</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+
+		{#if canKeepOrder || orderKept}
+			<button type="button" class="btn" disabled={orderKept} onclick={keepOrder}>
+				{orderKept ? 'Order saved in the routine' : 'Keep this order in the routine'}
+			</button>
+		{/if}
+
+		<a class="btn primary big" href={resolve('/')}>Back to This week</a>
+	</div>
+{/if}
+
+<style>
+	.empty,
+	.summary {
+		display: grid;
+		gap: 14px;
+		padding-top: 12px;
+	}
+
+	.hero {
+		display: grid;
+		gap: 4px;
+		padding: 22px 18px;
+		border: var(--border);
+		border-radius: var(--radius);
+		background: var(--accent);
+		box-shadow: var(--shadow);
+	}
+
+	.hero h1 {
+		font-size: 30px;
+		overflow-wrap: anywhere;
+	}
+
+	.cheer {
+		font-weight: 650;
+	}
+
+	.stats {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 8px;
+		margin: 0;
+	}
+
+	.stats div {
+		padding: 12px 10px;
+		border: var(--border);
+		border-radius: var(--radius-sm);
+		background: var(--paper);
+	}
+
+	dt {
+		font-size: 12px;
+		font-weight: 800;
+		text-transform: uppercase;
+		color: var(--ink-soft);
+	}
+
+	dd {
+		margin: 2px 0 0;
+		font-weight: 900;
+		font-size: 20px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.block {
+		display: grid;
+		gap: 10px;
+		padding: 16px;
+	}
+
+	h2 {
+		font-size: 18px;
+	}
+
+	.upgrades,
+	.logs {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 8px;
+	}
+
+	.upgrades li {
+		display: grid;
+		gap: 2px;
+		padding: 10px 12px;
+		border-radius: var(--radius-sm);
+		background: color-mix(in srgb, var(--accent) 25%, var(--paper));
+	}
+
+	.upgrades span {
+		font-weight: 700;
+	}
+
+	.logs li {
+		display: flex;
+		justify-content: space-between;
+		gap: 10px;
+	}
+
+	.logs .name {
+		font-weight: 700;
+		overflow-wrap: anywhere;
+	}
+
+	.logs .meta {
+		flex: none;
+		color: var(--ink-soft);
+		font-size: 14px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.logs li.skipped {
+		opacity: 0.6;
+	}
+</style>

@@ -12,7 +12,7 @@
 	let { open = $bindable() }: Props = $props();
 
 	let banner = $state('');
-	let pending = $state<Backup | null>(null);
+	let pending = $state.raw<Backup | null>(null);
 	let problems = $state<string[]>([]);
 	let confirmReplace = $state(false);
 	let confirmClear = $state(false);

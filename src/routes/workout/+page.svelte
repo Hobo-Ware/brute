@@ -1,1 +1,557 @@
-<h1>Workout</h1>
+<script lang="ts">
+	import { onMount, tick } from 'svelte';
+	import { flip } from 'svelte/animate';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { app } from '#lib/state/app.svelte.ts';
+	import type { Exercise, Rating, Side } from '#lib/model/types.ts';
+	import {
+		completeCard,
+		doOtherToo,
+		everythingDone,
+		isFinishedLog,
+		lastDoneRef,
+		logStarted,
+		moveBlock,
+		nextOpenRef,
+		pickForSlot,
+		rate,
+		reopenCard,
+		requiredDone,
+		shiftRest,
+		skipCard,
+		swapAlternative,
+		toggleHalf,
+		toggleSet,
+		type LogRef
+	} from '#lib/workout/flow.ts';
+	import { Sortable } from '#lib/ui/sortable.svelte.ts';
+	import { chime, pow, reducedMotion, vibrate } from '#lib/ui/feedback.ts';
+	import { cardTitle } from '#lib/ui/cardText.ts';
+	import { clock } from '#lib/ui/format.ts';
+	import WorkoutCard from '#lib/ui/WorkoutCard.svelte';
+	import RestBar from '#lib/ui/RestBar.svelte';
+	import Sheet from '#lib/ui/Sheet.svelte';
+	import HistorySheet from '#lib/ui/HistorySheet.svelte';
+	import LibrarySheet from '#lib/ui/LibrarySheet.svelte';
+
+	const session = $derived(app.activeSession);
+	const sortable = new Sortable();
+	const lookup = (id: string) => app.exercise(id);
+
+	let now = $state(Date.now());
+	let list: HTMLOListElement | undefined = $state();
+	let dropping = $state(false);
+	let menuRef = $state<LogRef | null>(null);
+	let menuOpen = $state(false);
+	let finishOpen = $state(false);
+	let confirmDiscard = $state(false);
+	let historyOpen = $state(false);
+	let pickRef = $state<LogRef | null>(null);
+	let pickOpen = $state(false);
+
+	const menuLog = $derived(
+		session && menuRef ? session.blocks[menuRef.block]?.logs[menuRef.log] : undefined
+	);
+	const pickLog = $derived(
+		session && pickRef ? session.blocks[pickRef.block]?.logs[pickRef.log] : undefined
+	);
+	const last = $derived(session ? lastDoneRef(session) : null);
+	const restEnd = $derived(session?.restEndsAt ? Date.parse(session.restEndsAt) : null);
+	const resting = $derived(restEnd !== null && restEnd > now);
+	const elapsed = $derived(session ? (now - Date.parse(session.startedAt)) / 1000 : 0);
+	const allRequired = $derived(session ? requiredDone(session) : false);
+
+	function save() {
+		if (session) app.saveSession(session);
+	}
+
+	function iso(): string {
+		return new Date().toISOString();
+	}
+
+	onMount(() => {
+		if (session?.restEndsAt && Date.parse(session.restEndsAt) <= Date.now()) {
+			session.restEndsAt = null;
+			save();
+		}
+
+		let lock: WakeLockSentinel | null = null;
+		const wake = async () => {
+			try {
+				if (document.visibilityState === 'visible' && 'wakeLock' in navigator) {
+					lock = await navigator.wakeLock.request('screen');
+				}
+			} catch {
+				lock = null;
+			}
+		};
+		const rewake = () => void wake();
+		rewake();
+		document.addEventListener('visibilitychange', rewake);
+
+		const timer = setInterval(() => {
+			now = Date.now();
+			const s = app.activeSession;
+			if (s?.restEndsAt && Date.parse(s.restEndsAt) <= now) {
+				s.restEndsAt = null;
+				app.saveSession(s);
+				if (document.visibilityState === 'visible') {
+					vibrate([180, 90, 180]);
+					if (app.settings.soundOn) chime();
+				}
+			}
+		}, 250);
+
+		return () => {
+			clearInterval(timer);
+			document.removeEventListener('visibilitychange', rewake);
+			void lock?.release().catch(() => undefined);
+		};
+	});
+
+	function logAt(ref: LogRef) {
+		return session!.blocks[ref.block].logs[ref.log];
+	}
+
+	function onToggle(ref: LogRef, set: number) {
+		if (!session) return;
+		toggleSet(session, ref, set, iso());
+		save();
+	}
+
+	function onHalf(ref: LogRef, set: number, side: Side) {
+		if (!session) return;
+		toggleHalf(session, ref, set, side, iso());
+		save();
+	}
+
+	async function onDone(ref: LogRef, rating: Rating | null, el: HTMLElement) {
+		if (!session) return;
+		const log = logAt(ref);
+		if (rating) rate(log, rating);
+		vibrate([30, 60, 30]);
+		const rect = el.getBoundingClientRect();
+		pow(session.color, rect.left + rect.width / 2, rect.top + Math.min(rect.height / 2, 220));
+		completeCard(log, iso());
+		save();
+		await tick();
+		if (everythingDone(session)) {
+			setTimeout(() => void finish(), reducedMotion() ? 150 : 900);
+			return;
+		}
+		const next = nextOpenRef(session);
+		if (!next) return;
+		const id = logAt(next).card.id;
+		setTimeout(
+			() => {
+				document
+					.querySelector(`[data-log="${CSS.escape(id)}"]`)
+					?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+			},
+			reducedMotion() ? 0 : 360
+		);
+	}
+
+	async function finish() {
+		const s = app.activeSession;
+		if (!s) return;
+		app.finishSession(s);
+		finishOpen = false;
+		await app.flush();
+		await goto(resolve(`/summary?id=${s.id}`));
+	}
+
+	async function discard() {
+		const s = app.activeSession;
+		if (!s) return;
+		app.discardSession(s);
+		finishOpen = false;
+		await app.flush();
+		await goto(resolve('/'));
+	}
+
+	function openMenu(ref: LogRef) {
+		menuRef = ref;
+		menuOpen = true;
+	}
+
+	function menuAction(action: (ref: LogRef) => void) {
+		const ref = menuRef;
+		menuOpen = false;
+		if (!ref || !session) return;
+		action(ref);
+		save();
+	}
+
+	function pressBlock(event: PointerEvent, blockId: string, index: number) {
+		const el = (event.currentTarget as HTMLElement).closest<HTMLElement>('[data-unit="block"]');
+		if (!el || !list) return;
+		const units = [...list.querySelectorAll<HTMLElement>('[data-unit="block"]')];
+		sortable.press(event, {
+			id: blockId,
+			el,
+			units,
+			rows: units,
+			snap: false,
+			ondrop: ({ to }) => {
+				if (!session) return;
+				dropping = true;
+				moveBlock(session, index, to);
+				save();
+				requestAnimationFrame(() => (dropping = false));
+			}
+		});
+	}
+
+	function pickSlot(exercises: Exercise[]) {
+		const ref = pickRef;
+		pickOpen = false;
+		if (!ref || !session || !exercises[0]) return;
+		pickForSlot(logAt(ref), exercises[0], app.progress);
+		save();
+	}
+</script>
+
+{#if !session}
+	<div class="empty">
+		<h1>No workout running</h1>
+		<p class="muted">Start one from This week.</p>
+		<a class="btn primary" href={resolve('/')}>Go to This week</a>
+	</div>
+{:else}
+	<div class="workout" style:--accent={session.color}>
+		<header class="top">
+			<a class="icon-btn back" href={resolve('/')} aria-label="Back to This week">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+			</a>
+			<div class="titles">
+				<h1>{session.routineName || 'Workout'}</h1>
+				<span class="elapsed" aria-label="Time so far">{clock(elapsed)}</span>
+			</div>
+			<button
+				type="button"
+				class="btn finish"
+				class:primary={allRequired}
+				onclick={() => {
+					confirmDiscard = false;
+					finishOpen = true;
+				}}
+			>
+				Finish
+			</button>
+		</header>
+
+		<ol class="blocks" bind:this={list} aria-label="Workout cards">
+			{#each session.blocks as block, bi (block.id)}
+				{@const superset = block.logs.length > 1}
+				<li
+					class="block"
+					class:superset
+					class:lifted={sortable.dragId === block.id}
+					data-unit="block"
+					data-id={block.id}
+					animate:flip={{ duration: dropping || reducedMotion() ? 0 : 240 }}
+					onpointerdown={(e) => {
+						const t = e.target as HTMLElement;
+						if (t.closest('[data-grab]')) pressBlock(e, block.id, bi);
+					}}
+				>
+					{#if superset}
+						<div class="ss-label" data-grab>Superset · rounds</div>
+					{/if}
+					<div class="cards">
+						{#each block.logs as log, li (log.card.id)}
+							<WorkoutCard
+								{log}
+								letter={superset ? String.fromCharCode(65 + li) : null}
+								{now}
+								lifted={sortable.dragId === block.id}
+								ontoggle={(i: number) => onToggle({ block: bi, log: li }, i)}
+								onhalf={(i: number, side: Side) => onHalf({ block: bi, log: li }, i, side)}
+								onchange={save}
+								ondone={(r: Rating | null, el: HTMLElement) =>
+									void onDone({ block: bi, log: li }, r, el)}
+								onreopen={() => {
+									reopenCard(log);
+									save();
+								}}
+								onmenu={() => openMenu({ block: bi, log: li })}
+								onpick={() => {
+									pickRef = { block: bi, log: li };
+									pickOpen = true;
+								}}
+								onstepdown={(weights: (number | null)[]) => {
+									log.sets.forEach((s, i) => (s.weightG = weights[i] ?? s.weightG));
+									save();
+								}}
+							/>
+						{/each}
+					</div>
+					{#if resting && restEnd && last && last.ref.block === bi}
+						<RestBar
+							endsAt={restEnd}
+							startedAt={Date.parse(last.at)}
+							{now}
+							onshift={(sec: number) => {
+								shiftRest(session, sec, iso());
+								save();
+							}}
+							onskip={() => {
+								session.restEndsAt = null;
+								save();
+							}}
+						/>
+					{/if}
+				</li>
+			{/each}
+		</ol>
+
+		<button
+			type="button"
+			class="btn big finish-bottom"
+			class:primary={allRequired}
+			onclick={() => {
+				confirmDiscard = false;
+				finishOpen = true;
+			}}
+		>
+			Finish workout
+		</button>
+	</div>
+
+	<Sheet bind:open={menuOpen} title={menuLog ? cardTitle(menuLog.card, lookup) : 'Card'}>
+		{#if menuLog && menuRef}
+			{@const started = logStarted(menuLog)}
+			{@const alt = menuLog.card.alternative}
+			<div class="menu">
+				{#if alt && !started && !isFinishedLog(menuLog)}
+					<button
+						type="button"
+						class="btn"
+						onclick={() => menuAction((ref) => swapAlternative(logAt(ref), app.progress))}
+					>
+						Swap for {app.exercise(alt.exerciseId)?.name ?? 'the other one'}
+					</button>
+				{/if}
+				{#if alt && isFinishedLog(menuLog) && started}
+					<button
+						type="button"
+						class="btn"
+						onclick={() => menuAction((ref) => doOtherToo(session, ref, app.progress))}
+					>
+						Do the other one too
+					</button>
+				{/if}
+				{#if menuLog.card.openSlot && !started && !isFinishedLog(menuLog)}
+					<button
+						type="button"
+						class="btn"
+						onclick={() => {
+							pickRef = menuRef;
+							menuOpen = false;
+							pickOpen = true;
+						}}
+					>
+						{menuLog.card.target ? 'Pick another exercise' : 'Pick an exercise'}
+					</button>
+				{/if}
+				{#if (menuLog.card.optional || menuLog.card.openSlot) && !isFinishedLog(menuLog)}
+					<button
+						type="button"
+						class="btn"
+						onclick={() => menuAction((ref) => skipCard(logAt(ref), iso()))}
+					>
+						Skip this one
+					</button>
+				{/if}
+				{#if isFinishedLog(menuLog)}
+					<button
+						type="button"
+						class="btn"
+						onclick={() => menuAction((ref) => reopenCard(logAt(ref)))}
+					>
+						Open again
+					</button>
+				{/if}
+				{#if menuRef.block > 0}
+					<button
+						type="button"
+						class="btn"
+						onclick={() => menuAction((ref) => moveBlock(session, ref.block, ref.block - 1))}
+					>
+						Move up
+					</button>
+				{/if}
+				{#if menuRef.block < session.blocks.length - 1}
+					<button
+						type="button"
+						class="btn"
+						onclick={() => menuAction((ref) => moveBlock(session, ref.block, ref.block + 1))}
+					>
+						Move down
+					</button>
+				{/if}
+				{#if menuLog.card.target}
+					<button
+						type="button"
+						class="btn"
+						onclick={() => {
+							menuOpen = false;
+							historyOpen = true;
+						}}
+					>
+						History
+					</button>
+				{/if}
+			</div>
+		{/if}
+	</Sheet>
+
+	<HistorySheet
+		bind:open={historyOpen}
+		card={menuLog?.card ?? null}
+		target={menuLog?.card.target ?? null}
+	/>
+
+	<LibrarySheet
+		bind:open={pickOpen}
+		title={pickLog?.card.openSlot?.label || 'Pick an exercise'}
+		multi={false}
+		muscle={pickLog?.card.openSlot?.muscle ?? null}
+		onpick={pickSlot}
+	/>
+
+	<Sheet bind:open={finishOpen} title="Finish workout?">
+		<div class="menu">
+			{#if !allRequired}
+				<p class="muted">Some cards are not done yet. They stay unlogged.</p>
+			{/if}
+			<button type="button" class="btn primary big" onclick={() => void finish()}>
+				Finish and see summary
+			</button>
+			{#if confirmDiscard}
+				<button type="button" class="btn danger" onclick={() => void discard()}>
+					Yes, throw this workout away
+				</button>
+			{:else}
+				<button type="button" class="btn ghost" onclick={() => (confirmDiscard = true)}>
+					Discard workout
+				</button>
+			{/if}
+		</div>
+	</Sheet>
+{/if}
+
+<style>
+	.empty {
+		display: grid;
+		gap: 12px;
+		justify-items: start;
+		padding-top: 40px;
+	}
+
+	.workout {
+		display: grid;
+		gap: 14px;
+		padding-bottom: 24px;
+	}
+
+	.top {
+		position: sticky;
+		top: 0;
+		z-index: 20;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin: 0 -16px;
+		padding: calc(8px + var(--safe-top)) 16px 10px;
+		background: color-mix(in srgb, var(--bg) 92%, transparent);
+		backdrop-filter: blur(8px);
+		-webkit-backdrop-filter: blur(8px);
+		border-bottom: 2px solid var(--line-soft);
+	}
+
+	.back svg {
+		width: 24px;
+		height: 24px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.8;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.titles {
+		flex: 1;
+		min-width: 0;
+		display: grid;
+	}
+
+	h1 {
+		font-size: 22px;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.elapsed {
+		font-size: 14px;
+		font-weight: 750;
+		color: var(--ink-soft);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.finish {
+		flex: none;
+	}
+
+	.blocks {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 14px;
+	}
+
+	.block {
+		display: grid;
+		gap: 10px;
+		scroll-margin-top: calc(84px + var(--safe-top));
+	}
+
+	.block :global([data-log]) {
+		scroll-margin-top: calc(84px + var(--safe-top));
+	}
+
+	.block.superset {
+		padding: 10px 0 10px 12px;
+		border-left: 5px solid var(--accent);
+		border-radius: 4px;
+	}
+
+	.ss-label {
+		font-size: 12px;
+		font-weight: 900;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--ink-soft);
+		touch-action: pan-y;
+		user-select: none;
+		-webkit-user-select: none;
+	}
+
+	.cards {
+		display: grid;
+		gap: 10px;
+	}
+
+	.finish-bottom {
+		margin-top: 8px;
+	}
+
+	.menu {
+		display: grid;
+		gap: 10px;
+	}
+</style>

@@ -19,6 +19,10 @@ export interface LogRef {
 	log: number;
 }
 
+function copyOf<T>(value: T): T {
+	return JSON.parse(JSON.stringify(value)) as T;
+}
+
 export function modeOf(target: Target | null, lookup: ExerciseLookup): Mode {
 	return (target && lookup(target.exerciseId)?.mode) || 'weight_reps';
 }
@@ -56,7 +60,7 @@ export function setsFor(
 }
 
 export function logFor(card: Card, ctx: ProgressContext): CardLog {
-	const copy: Card = structuredClone(card);
+	const copy = copyOf(card);
 	if (!copy.target)
 		return { card: copy, exerciseId: null, sets: [], rating: null, completedAt: null };
 	const suggestion = suggestFor(copy, copy.target, ctx);
@@ -224,7 +228,7 @@ export function doOtherToo(session: Session, ref: LogRef, ctx: ProgressContext):
 	const other = log.card.alternative;
 	if (!other) return;
 	log.card.alternative = null;
-	const card: Card = { ...structuredClone(log.card), id: uid(), target: structuredClone(other) };
+	const card: Card = { ...copyOf(log.card), id: uid(), target: copyOf(other) };
 	const fresh = logFor(card, ctx);
 	session.blocks.splice(ref.block + 1, 0, { id: uid(), logs: [fresh] });
 }
