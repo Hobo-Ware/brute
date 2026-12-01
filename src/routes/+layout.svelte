@@ -1,0 +1,58 @@
+<script lang="ts">
+	import '../app.css';
+	import { onMount } from 'svelte';
+	import { onNavigate } from '$app/navigation';
+	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
+	import TabBar from '#lib/ui/TabBar.svelte';
+	import { loadFonts } from '#lib/ui/fonts.ts';
+	import { registerServiceWorker } from '#lib/ui/sw.ts';
+	import type { LayoutProps } from './$types';
+
+	let { children }: LayoutProps = $props();
+	let ready = $state(false);
+
+	const tabPaths: string[] = [resolve('/'), resolve('/routines')];
+	const showTabs = $derived(tabPaths.includes(page.url.pathname));
+
+	onMount(() => {
+		void loadFonts().then(() => {
+			ready = true;
+			document.documentElement.dataset.ready = 'true';
+		});
+		registerServiceWorker();
+	});
+
+	onNavigate((navigation) => {
+		if (!document.startViewTransition) return;
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		return new Promise((done) => {
+			document.startViewTransition(async () => {
+				done();
+				await navigation.complete;
+			});
+		});
+	});
+</script>
+
+{#if ready}
+	<div class="shell" class:with-tabs={showTabs}>
+		{@render children()}
+	</div>
+	{#if showTabs}
+		<TabBar />
+	{/if}
+{/if}
+
+<style>
+	.shell {
+		width: min(100%, var(--col));
+		margin: 0 auto;
+		min-height: 100dvh;
+		padding: calc(16px + var(--safe-top)) 16px 32px;
+	}
+
+	.shell.with-tabs {
+		padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 32px);
+	}
+</style>
