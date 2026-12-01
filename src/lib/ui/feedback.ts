@@ -38,13 +38,61 @@ export function chime(): void {
 	}
 }
 
+function starPoints(cx: number, cy: number, spikes: number, outer: number, inner: number): string {
+	const points: string[] = [];
+	for (let i = 0; i < spikes * 2; i++) {
+		const r = i % 2 === 0 ? outer * (0.86 + ((i * 37) % 13) / 60) : inner;
+		const a = (Math.PI * i) / spikes - Math.PI / 2;
+		points.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`);
+	}
+	return points.join(' ');
+}
+
+export function pow(color: string, x: number, y: number): void {
+	if (reducedMotion()) return;
+	const size = 220;
+	const el = document.createElement('div');
+	el.setAttribute('aria-hidden', 'true');
+	el.style.cssText = `position:fixed;left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px;pointer-events:none;z-index:60`;
+	el.innerHTML = `<svg viewBox="0 0 220 220" width="${size}" height="${size}">
+		<defs><pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="2.4" fill="#1F1B16" opacity="0.28"/></pattern></defs>
+		<polygon points="${starPoints(110, 110, 14, 104, 62)}" fill="#FFC94A" stroke="#1F1B16" stroke-width="5" stroke-linejoin="round"/>
+		<polygon points="${starPoints(110, 110, 11, 78, 50)}" fill="${color}" stroke="#1F1B16" stroke-width="4" stroke-linejoin="round"/>
+		<polygon points="${starPoints(110, 110, 11, 78, 50)}" fill="url(#dots)"/>
+		<text x="110" y="126" text-anchor="middle" font-family="Rubik, sans-serif" font-weight="900" font-size="46" fill="#FFFFFF" stroke="#1F1B16" stroke-width="7" paint-order="stroke" transform="rotate(-8 110 110)">POW!</text>
+	</svg>`;
+	document.body.append(el);
+	const anim = el.animate(
+		[
+			{ transform: 'scale(0.2) rotate(-20deg)', opacity: 0 },
+			{ transform: 'scale(1.12) rotate(4deg)', opacity: 1, offset: 0.35 },
+			{ transform: 'scale(1) rotate(0deg)', opacity: 1, offset: 0.7 },
+			{ transform: 'scale(1.3) rotate(2deg)', opacity: 0 }
+		],
+		{ duration: 820, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' }
+	);
+	anim.onfinish = () => el.remove();
+	void confetti({
+		particleCount: 60,
+		spread: 360,
+		startVelocity: 26,
+		gravity: 0.6,
+		ticks: 90,
+		scalar: 0.8,
+		shapes: ['circle'],
+		origin: { x: x / window.innerWidth, y: y / window.innerHeight },
+		colors: [color, tint(color, 0.3), '#1F1B16'],
+		disableForReducedMotion: true
+	});
+}
+
 export function burst(color: string, origin: { x: number; y: number }): void {
 	if (reducedMotion()) return;
 	void confetti({
-		particleCount: 70,
-		spread: 75,
-		startVelocity: 32,
-		ticks: 140,
+		particleCount: 90,
+		spread: 90,
+		startVelocity: 38,
+		ticks: 160,
 		scalar: 0.9,
 		origin,
 		colors: [color, tint(color, 0.35), '#1F1B16', '#FFFFFF'],
