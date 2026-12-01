@@ -243,6 +243,19 @@ test('starting the same routine again shows suggested weights and messages', asy
 	).toBeVisible();
 });
 
+function savedWorkoutOpen(page: Page): Promise<boolean> {
+	return page.evaluate(async () => {
+		const req = indexedDB.open('brute');
+		const db: IDBDatabase = await new Promise((r) => (req.onsuccess = () => r(req.result)));
+		const row: { value?: { workoutOpen?: boolean } } | undefined = await new Promise((r) => {
+			const q = db.transaction('meta').objectStore('meta').get('settings');
+			q.onsuccess = () => r(q.result as { value?: { workoutOpen?: boolean } } | undefined);
+		});
+		db.close();
+		return row?.value?.workoutOpen === true;
+	});
+}
+
 test('reloading This week stays there when a workout is open in the background', async ({
 	page
 }) => {
@@ -259,6 +272,7 @@ test('reloading This week stays there when a workout is open in the background',
 
 	await page.locator('a.resume').click();
 	await expect(page).toHaveURL(/\/workout$/);
+	await expect.poll(() => savedWorkoutOpen(page)).toBe(true);
 	await open(page, '/');
 	await expect(page).toHaveURL(/\/workout$/);
 });
