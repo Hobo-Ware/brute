@@ -229,6 +229,19 @@ for (const width of [360, 430]) {
 	});
 }
 
+function savedLanguage(page: Page): Promise<string | null> {
+	return page.evaluate(async () => {
+		const req = indexedDB.open('brute');
+		const db: IDBDatabase = await new Promise((r) => (req.onsuccess = () => r(req.result)));
+		const row = await new Promise<{ value?: { language?: string | null } } | undefined>((r) => {
+			const q = db.transaction('meta').objectStore('meta').get('settings');
+			q.onsuccess = () => r(q.result as { value?: { language?: string | null } } | undefined);
+		});
+		db.close();
+		return row?.value?.language ?? null;
+	});
+}
+
 test.describe('on an English phone', () => {
 	test.use({ locale: 'en-US' });
 
@@ -239,6 +252,7 @@ test.describe('on an English phone', () => {
 		await page.getByRole('button', { name: 'Русский' }).click();
 		await expect(page.getByRole('heading', { name: 'Эта неделя' })).toBeVisible();
 		await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+		await expect.poll(() => savedLanguage(page)).toBe('ru');
 
 		await page.reload();
 		await expect(page.locator('html[data-ready="true"]')).toHaveCount(1);
