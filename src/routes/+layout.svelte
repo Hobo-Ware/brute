@@ -1,12 +1,13 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { onNavigate } from '$app/navigation';
+	import { goto, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import TabBar from '#lib/ui/TabBar.svelte';
 	import { loadFonts } from '#lib/ui/fonts.ts';
 	import { registerServiceWorker } from '#lib/ui/sw.ts';
+	import { app } from '#lib/state/app.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -16,7 +17,10 @@
 	const showTabs = $derived(tabPaths.includes(page.url.pathname));
 
 	onMount(() => {
-		void loadFonts().then(() => {
+		void Promise.all([loadFonts(), app.init()]).then(async () => {
+			if (app.activeSession && page.url.pathname === resolve('/')) {
+				await goto(resolve('/workout'), { replaceState: true });
+			}
 			ready = true;
 			document.documentElement.dataset.ready = 'true';
 		});

@@ -1,4 +1,4 @@
-# brute - build spec (v1)
+# BRUTE - build spec (v1)
 
 A fun, colorful gym tracker. You plan your week, build routines as cards,
 tick off sets on the gym floor, and the app tells you what to lift next time.
@@ -36,7 +36,8 @@ phone is locked.
   (`-` / `+`) for weight and reps, no typing needed during a workout.
 - Layout is designed for a 360 to 430px wide screen. Wider screens show the
   same column, centered.
-- With "reduce motion" on, replace confetti and spring effects with short fades.
+- With "reduce motion" on, replace confetti, the POW burst and spring effects
+  with short fades.
 
 ## 3. Navigation
 
@@ -185,27 +186,32 @@ slots are always optional.
 
 ### Rating and the DONE moment
 
-After a card's last set, show a colorful 1 to 5 bar inside the card. It must
-not block or stop the rest timer.
+After a card's last set, a chunky horizontal rating slider pops up inside the
+card, with a comic speech bubble above the thumb that changes as it moves from
+PRRR on the left to GRRR on the right. It must not block or stop the rest
+timer. The slider also works with arrow keys, for accessibility and tests.
 
 | Rating | Label | Meaning |
 | --- | --- | --- |
-| 1 | Too easy | felt like a warm-up |
-| 2 | Easy | 3 to 4 more reps were possible |
+| 1 | PRRR | felt like a warm-up |
+| 2 | Prr | 3 to 4 more reps were possible |
 | 3 | Good | 1 to 2 reps left in the tank |
-| 4 | Hard | barely made it with good form |
-| 5 | Max | all out, or could not finish |
+| 4 | Grr | barely made it with good form |
+| 5 | GRRR | all out, or could not finish |
 
-Choosing a rating lights up a large, bouncy **DONE** button. Pressing it must
-feel great:
+**Release to complete:** letting go of the slider saves that rating and
+completes the card. A chunky comic **DONE!** stamp right below it does the same
+with the rating shown, or with no rating if the slider was never touched.
+Completing must feel great:
 
 1. A double vibration (`[30, 60, 30]`).
-2. A burst of confetti in the routine's color, and a checkmark that morphs in.
+2. A comic action burst (a POW star and halftone sparks in the routine's color),
+   and a checkmark that morphs in.
 3. The card folds into a slim completed strip, for example
    `✓ Shoulder Press · 10 kg × 12`.
 4. The next card scrolls to the top.
 
-Cards in `duration` mode skip the rating and show DONE directly. A completed
+Cards in `duration` mode skip the rating and show the DONE! stamp directly. A completed
 strip can be opened again to fix sets or the rating.
 
 ### On the gym floor
@@ -429,6 +435,8 @@ and targets, so editing a routine never rewrites history.
   nothing.
 - A backup that holds only exercises and routines is valid. This is how starter
   routines are loaded.
+- The app was called liftpop before v1 shipped. Files with `app: 'liftpop'`
+  are read the same way as `app: 'brute'`.
 - Ask the browser for persistent storage. If the last export is older than 30
   days and there are new sessions, show a quiet reminder.
 - Stored data has a version number, and every change to it ships with a

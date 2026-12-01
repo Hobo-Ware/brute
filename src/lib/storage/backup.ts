@@ -13,6 +13,7 @@ import type {
 } from '../model/types.ts';
 
 export const BACKUP_VERSION = 1;
+export const LEGACY_APP = 'liftpop';
 
 export type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
 
@@ -317,7 +318,8 @@ export function parseBackup(input: unknown, knownExerciseIds: Set<string> = new 
 	const r = new Reader();
 	const top = r.obj(input, '');
 	if (r.problems.length) throw new BackupError(r.problems);
-	if (top.app !== 'brute') throw new BackupError(['app should be "brute"']);
+	if (top.app !== 'brute' && top.app !== LEGACY_APP)
+		throw new BackupError(['app should be "brute"']);
 	const o = migrateBackup(top);
 
 	const backup: Backup = {
