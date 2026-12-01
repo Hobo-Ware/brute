@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { app } from '../state/app.svelte.ts';
 	import { canDrag, canDrop, type DayInfo } from '../state/plan.ts';
-	import { WEEKDAY_SHORT } from '../state/dates.ts';
+	import { weekdayName } from '../i18n/dates.ts';
+	import { t } from '../i18n/index.svelte.ts';
 	import { LONG_PRESS_MS } from './sortable.svelte.ts';
 	import { vibrate } from './feedback.ts';
 
@@ -28,6 +29,17 @@
 
 	function nameOf(id: string | null): string {
 		return (id && app.routineMap.get(id)?.name) || '';
+	}
+
+	function dayLabel(day: DayInfo): string {
+		const params = {
+			wd: weekdayName(day.index, 'short'),
+			n: Number(day.day.slice(8)),
+			name: day.finished ? day.finished.routineName : nameOf(day.routineId)
+		};
+		if (day.finished) return t('strip.done', params);
+		if (!day.routineId) return t('strip.rest', params);
+		return t(day.missed ? 'strip.plannedMissed' : 'strip.planned', params);
 	}
 
 	function press(event: PointerEvent, day: DayInfo) {
@@ -110,7 +122,7 @@
 	class="strip"
 	bind:this={strip}
 	role="listbox"
-	aria-label="This week"
+	aria-label={t('strip.label')}
 	class:dragging={!!dragFrom}
 >
 	{#each days as day (day.day)}
@@ -124,18 +136,12 @@
 			class:over={overDay === day.day && valid}
 			class:target={valid}
 			aria-selected={selected === day.day}
-			aria-label={`${WEEKDAY_SHORT[day.index]} ${Number(day.day.slice(8))}${
-				day.finished
-					? `, done: ${day.finished.routineName}`
-					: day.routineId
-						? `, ${nameOf(day.routineId)}${day.missed ? ', missed' : ''}`
-						: ', rest'
-			}`}
+			aria-label={dayLabel(day)}
 			data-day={day.day}
 			onclick={() => tap(day)}
 			onpointerdown={(e) => press(e, day)}
 		>
-			<span class="wd">{WEEKDAY_SHORT[day.index].slice(0, 1)}</span>
+			<span class="wd">{weekdayName(day.index, 'narrow')}</span>
 			<span class="num">{Number(day.day.slice(8))}</span>
 			<span class="slot">
 				{#if day.finished}
@@ -153,7 +159,7 @@
 					>
 						<span class="pill-text">{nameOf(day.routineId)}</span>
 					</span>
-					{#if day.missed}<span class="missed-label">missed</span>{/if}
+					{#if day.missed}<span class="missed-label">{t('strip.missed')}</span>{/if}
 				{:else if day.past}
 					<span class="rest" aria-hidden="true"></span>
 				{:else}

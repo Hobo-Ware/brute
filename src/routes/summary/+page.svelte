@@ -3,11 +3,11 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/state/app.svelte.ts';
+	import { badgeText, ratingLabel, t } from '#lib/i18n/index.svelte.ts';
 	import { suggestFor } from '#lib/engine/history.ts';
-	import { RATINGS } from '#lib/model/types.ts';
 	import { applyOrder, logStarted, orderChanged, setsDone, volumeG } from '#lib/workout/flow.ts';
 	import { cardTitle } from '#lib/ui/cardText.ts';
-	import { duration, tonnes } from '#lib/ui/format.ts';
+	import { duration, tonnesParts } from '#lib/ui/format.ts';
 	import { burst } from '#lib/ui/feedback.ts';
 
 	const id = $derived(page.url.searchParams.get('id'));
@@ -27,6 +27,7 @@
 			return badges.map((badge) => ({ name: cardTitle(log.card, lookup), badge }));
 		})
 	);
+	const volume = $derived(session ? tonnesParts(volumeG(session, lookup)) : ['', '']);
 	const canKeepOrder = $derived(!!session && !!routine && orderChanged(session, routine));
 
 	onMount(() => {
@@ -43,58 +44,60 @@
 
 {#if !session}
 	<div class="empty">
-		<h1>Nothing to show</h1>
-		<a class="btn primary" href={resolve('/')}>Go to This week</a>
+		<h1>{t('summary.nothing')}</h1>
+		<a class="btn primary" href={resolve('/')}>{t('summary.home')}</a>
 	</div>
 {:else}
 	<div class="summary" style:--accent={session.color}>
 		<header class="hero">
-			<span class="eyebrow">Workout done</span>
-			<h1>{session.routineName || 'Workout'}</h1>
-			<p class="cheer">Nice work. That's in the books.</p>
+			<span class="eyebrow">{t('summary.eyebrow')}</span>
+			<h1>{session.routineName || t('summary.workout')}</h1>
+			<p class="cheer">{t('summary.cheer')}</p>
 		</header>
 
 		<dl class="stats">
 			<div>
-				<dt>Time</dt>
+				<dt>{t('stat.time')}</dt>
 				<dd>{duration(Date.parse(session.finishedAt!) - Date.parse(session.startedAt))}</dd>
 			</div>
 			<div>
-				<dt>Sets</dt>
+				<dt>{t('stat.sets')}</dt>
 				<dd>{setsDone(session)}</dd>
 			</div>
 			<div>
-				<dt>Volume</dt>
+				<dt>{t('stat.volume')}</dt>
 				<dd>
-					{tonnes(volumeG(session, lookup)).split(' ')[0]}
-					<small>{tonnes(volumeG(session, lookup)).split(' ')[1]}</small>
+					{volume[0]}
+					<small>{volume[1]}</small>
 				</dd>
 			</div>
 		</dl>
 
 		<section class="card block">
-			<h2>Unlocked for next time</h2>
+			<h2>{t('summary.unlocked')}</h2>
 			{#if upgrades.length}
 				<ul class="upgrades">
 					{#each upgrades as u (u.name + u.badge)}
-						<li><strong>{u.name}</strong> <span>{u.badge}</span></li>
+						<li><strong>{u.name}</strong> <span>{badgeText(u.badge)}</span></li>
 					{/each}
 				</ul>
 			{:else}
-				<p class="muted">No upgrades this time. Same targets next time, you've got this.</p>
+				<p class="muted">{t('summary.noUpgrades')}</p>
 			{/if}
 		</section>
 
 		<section class="card block">
-			<h2>Cards</h2>
+			<h2>{t('summary.cards')}</h2>
 			<ul class="logs">
 				{#each logs as log (log.card.id)}
 					{@const done = log.sets.filter((s) => s.doneAt).length}
 					<li class:skipped={!logStarted(log)}>
 						<span class="name">{cardTitle(log.card, lookup)}</span>
 						<span class="meta">
-							{logStarted(log) ? `${done}/${log.sets.length} sets` : 'skipped'}
-							{#if log.rating}· {RATINGS[log.rating - 1].label}{/if}
+							{logStarted(log)
+								? t('summary.setsDone', { done, total: log.sets.length })
+								: t('summary.skipped')}
+							{#if log.rating}· {ratingLabel(log.rating)}{/if}
 						</span>
 					</li>
 				{/each}
@@ -103,11 +106,11 @@
 
 		{#if canKeepOrder || orderKept}
 			<button type="button" class="btn" disabled={orderKept} onclick={keepOrder}>
-				{orderKept ? 'Order saved in the routine' : 'Keep this order in the routine'}
+				{orderKept ? t('summary.orderSaved') : t('summary.keepOrder')}
 			</button>
 		{/if}
 
-		<a class="btn primary big" href={resolve('/')}>Back to This week</a>
+		<a class="btn primary big" href={resolve('/')}>{t('summary.back')}</a>
 	</div>
 {/if}
 

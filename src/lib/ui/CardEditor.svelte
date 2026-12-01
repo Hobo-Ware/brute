@@ -7,6 +7,7 @@
 	import { MAX_REST_SEC, MIN_REST_SEC, REST_STEP_SEC, newTarget } from '../model/factory.ts';
 	import { MUSCLES, type Card, type Exercise, type SideMode, type Straps } from '../model/types.ts';
 	import { clock } from './format.ts';
+	import { exerciseName, muscleLabel, sideLabel, t, type Key } from '../i18n/index.svelte.ts';
 
 	interface Props {
 		open: boolean;
@@ -25,16 +26,12 @@
 	const split = $derived(card?.target ? card.target.sideMode !== 'both' : false);
 
 	const STRAPS: Straps[] = ['unset', 'with', 'without'];
-	const STRAP_LABEL: Record<Straps, string> = {
-		unset: 'Straps',
-		with: 'With straps',
-		without: 'No straps'
+	const STRAP_LABEL: Record<Straps, Key> = {
+		unset: 'chip.straps',
+		with: 'chip.withStraps',
+		without: 'chip.noStraps'
 	};
-	const SIDES: { id: SideMode; label: string }[] = [
-		{ id: 'both', label: 'Both' },
-		{ id: 'each_leg', label: 'Each leg' },
-		{ id: 'each_arm', label: 'Each arm' }
-	];
+	const SIDES: SideMode[] = ['both', 'each_leg', 'each_arm'];
 
 	function togglePriority() {
 		if (!card) return;
@@ -53,16 +50,16 @@
 	}
 </script>
 
-<Sheet bind:open title={exercise?.name ?? card?.openSlot?.label ?? 'Card'} tall>
+<Sheet bind:open title={exerciseName(exercise) ?? card?.openSlot?.label ?? t('editor.card')} tall>
 	{#if card}
 		<div class="editor">
 			{#if card.openSlot}
 				<label class="field">
-					<span>Label</span>
+					<span>{t('editor.label')}</span>
 					<input class="input" maxlength="40" bind:value={card.openSlot.label} {onchange} />
 				</label>
 				<fieldset>
-					<legend class="eyebrow">Muscle group</legend>
+					<legend class="eyebrow">{t('lib.muscle')}</legend>
 					<div class="wrap">
 						{#each MUSCLES as m (m.id)}
 							<button
@@ -74,12 +71,12 @@
 									onchange();
 								}}
 							>
-								{m.label}
+								{muscleLabel(m.id)}
 							</button>
 						{/each}
 					</div>
 				</fieldset>
-				<p class="muted">Open slots are always optional. Pick the exercise during the workout.</p>
+				<p class="muted">{t('editor.openSlotNote')}</p>
 			{:else if card.target && exercise}
 				<section>
 					<TargetFields target={card.target} {exercise} {onchange} priority={card.priority} />
@@ -89,9 +86,9 @@
 			<section class="group">
 				{#if !inSuperset}
 					<div class="row">
-						<span class="label">Rest between sets</span>
+						<span class="label">{t('editor.restBetween')}</span>
 						<Stepper
-							label="rest between sets"
+							label={t('editor.restBetweenLabel')}
 							value={card.restBetweenSec}
 							step={REST_STEP_SEC}
 							min={MIN_REST_SEC}
@@ -105,9 +102,11 @@
 					</div>
 				{/if}
 				<div class="row">
-					<span class="label">{inSuperset ? 'Rest after this card' : 'Rest after card'}</span>
+					<span class="label">
+						{inSuperset ? t('editor.restAfterThis') : t('editor.restAfter')}
+					</span>
 					<Stepper
-						label="rest after card"
+						label={t('editor.restAfterLabel')}
 						value={card.restAfterSec}
 						step={REST_STEP_SEC}
 						min={MIN_REST_SEC}
@@ -130,7 +129,7 @@
 							aria-pressed={card.priority}
 							onclick={togglePriority}
 						>
-							★ Priority
+							{t('editor.priority')}
 						</button>
 						<button
 							type="button"
@@ -141,7 +140,7 @@
 								onchange();
 							}}
 						>
-							Bonus
+							{t('editor.bonus')}
 						</button>
 					{/if}
 					<button
@@ -153,7 +152,7 @@
 							onchange();
 						}}
 					>
-						{STRAP_LABEL[card.straps]}
+						{t(STRAP_LABEL[card.straps])}
 					</button>
 					<button
 						type="button"
@@ -164,7 +163,7 @@
 							onchange();
 						}}
 					>
-						Belt
+						{t('chip.belt')}
 					</button>
 					<button
 						type="button"
@@ -175,31 +174,31 @@
 							onchange();
 						}}
 					>
-						Band
+						{t('chip.band')}
 					</button>
 				</div>
 			</section>
 
 			{#if card.target}
 				<section class="group">
-					<span class="eyebrow">Sides</span>
-					<div class="segmented" role="group" aria-label="Sides">
-						{#each SIDES as side (side.id)}
+					<span class="eyebrow">{t('editor.sides')}</span>
+					<div class="segmented" role="group" aria-label={t('editor.sides')}>
+						{#each SIDES as side (side)}
 							<button
 								type="button"
-								aria-pressed={card.target.sideMode === side.id}
+								aria-pressed={card.target.sideMode === side}
 								onclick={() => {
-									card.target!.sideMode = side.id;
-									if (card.alternative) card.alternative.sideMode = side.id;
+									card.target!.sideMode = side;
+									if (card.alternative) card.alternative.sideMode = side;
 									onchange();
 								}}
 							>
-								{side.label}
+								{sideLabel(side)}
 							</button>
 						{/each}
 					</div>
 					{#if split}
-						<div class="segmented" role="group" aria-label="Lead side">
+						<div class="segmented" role="group" aria-label={t('editor.lead')}>
 							<button
 								type="button"
 								aria-pressed={card.leadSide === 'left'}
@@ -208,7 +207,7 @@
 									onchange();
 								}}
 							>
-								Left first
+								{t('editor.leftFirst')}
 							</button>
 							<button
 								type="button"
@@ -218,7 +217,7 @@
 									onchange();
 								}}
 							>
-								Right first
+								{t('editor.rightFirst')}
 							</button>
 						</div>
 					{/if}
@@ -226,11 +225,11 @@
 			{/if}
 
 			<label class="field">
-				<span>Note</span>
+				<span>{t('editor.note')}</span>
 				<input
 					class="input"
 					maxlength="80"
-					placeholder="Seat 4, slow on the way down"
+					placeholder={t('editor.notePlaceholder')}
 					bind:value={card.note}
 					{onchange}
 				/>
@@ -238,10 +237,10 @@
 
 			{#if card.target}
 				<section class="group alt">
-					<span class="eyebrow">Alternative</span>
+					<span class="eyebrow">{t('editor.alternative')}</span>
 					{#if card.alternative && altExercise}
 						<div class="alt-head">
-							<strong>{altExercise.name}</strong>
+							<strong>{exerciseName(altExercise)}</strong>
 							<button
 								type="button"
 								class="btn ghost danger"
@@ -250,13 +249,13 @@
 									onchange();
 								}}
 							>
-								Remove
+								{t('editor.remove')}
 							</button>
 						</div>
 						<TargetFields target={card.alternative} exercise={altExercise} {onchange} />
 					{:else}
 						<button type="button" class="btn" onclick={() => (altPicker = true)}>
-							+ Add alternative
+							{t('editor.addAlt')}
 						</button>
 					{/if}
 				</section>
@@ -264,9 +263,11 @@
 
 			<div class="actions">
 				{#if card.target}
-					<button type="button" class="btn" onclick={onhistory}>History</button>
+					<button type="button" class="btn" onclick={onhistory}>{t('editor.history')}</button>
 				{/if}
-				<button type="button" class="btn danger" onclick={onremove}>Remove card</button>
+				<button type="button" class="btn danger" onclick={onremove}>
+					{t('editor.removeCard')}
+				</button>
 			</div>
 		</div>
 	{/if}
@@ -274,7 +275,7 @@
 
 <LibrarySheet
 	bind:open={altPicker}
-	title="Pick an alternative"
+	title={t('lib.pickAlt')}
 	multi={false}
 	muscle={exercise?.muscle ?? null}
 	onpick={pickAlternative}
@@ -299,7 +300,12 @@
 	}
 
 	.label {
+		min-width: 0;
 		font-weight: 650;
+	}
+
+	.row > :global(.stepper) {
+		flex: none;
 	}
 
 	.wrap {

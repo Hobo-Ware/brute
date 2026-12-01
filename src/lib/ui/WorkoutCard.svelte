@@ -4,10 +4,11 @@
 	import { suggestFor } from '../engine/history.ts';
 	import { isSplit } from '../engine/progression.ts';
 	import type { CardLog, Rating, SetLog, Side } from '../model/types.ts';
-	import { DEFAULT_STEP_G, RATINGS } from '../model/types.ts';
+	import { DEFAULT_STEP_G } from '../model/types.ts';
 	import { allSetsDone, isSkipped, logStarted, modeOf } from '../workout/flow.ts';
 	import { cardChips, cardTitle } from './cardText.ts';
-	import { formatKg } from './format.ts';
+	import { formatKg, minutesText, secondsText } from './format.ts';
+	import { badgeText, ratingLabel as ratingWord, t } from '../i18n/index.svelte.ts';
 	import { reducedMotion } from './feedback.ts';
 	import SetRow from './SetRow.svelte';
 	import RatingSlider from './RatingSlider.svelte';
@@ -59,14 +60,16 @@
 	const fold = $derived(reducedMotion() ? 0 : 320);
 
 	function setText(s: SetLog): string {
-		if (mode === 'duration') return `${s.minutes ?? 0} min`;
-		if (mode === 'timed_hold') return `${s.seconds ?? 0}s`;
+		if (mode === 'duration') return minutesText(s.minutes ?? 0);
+		if (mode === 'timed_hold') return secondsText(s.seconds ?? 0);
 		const reps = split ? `${s.repsLeft ?? 0}/${s.repsRight ?? 0}` : `${s.reps ?? 0}`;
-		return s.weightG ? `${formatKg(s.weightG)} kg × ${reps}` : `${reps} reps`;
+		return s.weightG
+			? `${t('fmt.kg', { n: formatKg(s.weightG) })} × ${reps}`
+			: `${reps} ${t('unit.reps')}`;
 	}
 
 	const stripText = $derived.by(() => {
-		if (skipped) return 'skipped';
+		if (skipped) return t('card.skipped');
 		const doneSets = log.sets.filter((s) => s.doneAt);
 		if (!doneSets.length) return '';
 		const texts = doneSets.map(setText);
@@ -78,14 +81,17 @@
 		const last = suggestion?.last;
 		if (!last || !last.sets.some((s) => s.doneAt)) return '';
 		const sets = last.sets.filter((s) => s.doneAt);
-		if (mode === 'duration') return `Last: ${sets[0].minutes ?? 0} min`;
-		if (mode === 'timed_hold') return `Last: ${sets.map((s) => `${s.seconds ?? 0}s`).join(', ')}`;
+		if (mode === 'duration') return t('card.last', { text: minutesText(sets[0].minutes ?? 0) });
+		if (mode === 'timed_hold')
+			return t('card.last', { text: sets.map((s) => secondsText(s.seconds ?? 0)).join(', ') });
 		if (mode === 'bodyweight_max')
-			return `Last: ${sets.map((s) => (split ? `${s.repsLeft ?? 0}/${s.repsRight ?? 0}` : (s.reps ?? 0))).join(', ')} reps`;
+			return t('card.last', {
+				text: `${sets.map((s) => (split ? `${s.repsLeft ?? 0}/${s.repsRight ?? 0}` : (s.reps ?? 0))).join(', ')} ${t('unit.reps')}`
+			});
 		return '';
 	});
 
-	const ratingLabel = $derived(log.rating ? RATINGS[log.rating - 1].label : null);
+	const ratingLabel = $derived(log.rating ? ratingWord(log.rating) : null);
 </script>
 
 <article
@@ -100,7 +106,7 @@
 	aria-label={title}
 >
 	{#if done}
-		<button type="button" class="strip" aria-label={`Reopen ${title}`} onclick={onreopen}>
+		<button type="button" class="strip" aria-label={t('card.reopen', { title })} onclick={onreopen}>
 			<span class="tick" aria-hidden="true">
 				{#if skipped}
 					<svg viewBox="0 0 24 24"><path d="M6 12h12" /></svg>
@@ -117,7 +123,7 @@
 		<button
 			type="button"
 			class="icon-btn menu strip-menu"
-			aria-label={`Card menu for ${title}`}
+			aria-label={t('card.menu', { title })}
 			onclick={onmenu}
 		>
 			⋯
@@ -127,12 +133,12 @@
 			{#if letter}<span class="letter" aria-hidden="true">{letter}</span>{/if}
 			<div class="titles">
 				<h2>
-					{#if log.card.priority}<span class="star" aria-label="Priority">★</span>{/if}
+					{#if log.card.priority}<span class="star" aria-label={t('card.priority')}>★</span>{/if}
 					{title}
 				</h2>
 				{#if log.card.optional || cardChips(log.card).length}
 					<div class="tags">
-						{#if log.card.optional}<span class="tag bonus">bonus</span>{/if}
+						{#if log.card.optional}<span class="tag bonus">{t('card.bonus')}</span>{/if}
 						{#each cardChips(log.card) as chip (chip)}<span class="tag">{chip}</span>{/each}
 					</div>
 				{/if}
@@ -140,7 +146,7 @@
 			<button
 				type="button"
 				class="icon-btn menu"
-				aria-label={`Card menu for ${title}`}
+				aria-label={t('card.menu', { title })}
 				onclick={onmenu}
 			>
 				⋯
@@ -153,20 +159,20 @@
 			{#if log.card.note}<p class="note">{log.card.note}</p>{/if}
 			{#if suggestion?.badges.length || lastText}
 				<ul class="badges">
-					{#each suggestion?.badges ?? [] as badge (badge)}<li>{badge}</li>{/each}
+					{#each suggestion?.badges ?? [] as badge (badge)}<li>{badgeText(badge)}</li>{/each}
 					{#if lastText}<li class="last">{lastText}</li>{/if}
 				</ul>
 			{/if}
 			{#if suggestion?.offerStepDownG && !started}
 				{@const offer = suggestion.offerStepDownG}
 				<button type="button" class="btn ghost stepdown" onclick={() => onstepdown(offer)}>
-					Two misses in a row. Drop to {formatKg(offer.find((w) => w) ?? 0)} kg?
+					{t('card.stepDown', { kg: formatKg(offer.find((w) => w) ?? 0) })}
 				</button>
 			{/if}
 
 			{#if !target}
 				<button type="button" class="btn primary pick" onclick={onpick}>
-					Pick {log.card.openSlot?.label || 'an exercise'}
+					{t('card.pick', { label: log.card.openSlot?.label || t('card.anExercise') })}
 				</button>
 			{:else}
 				<div class="sets">

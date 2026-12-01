@@ -3,6 +3,7 @@
 	import { MAX_SETS } from '../model/factory.ts';
 	import type { Exercise, Target } from '../model/types.ts';
 	import { kgLabel } from './format.ts';
+	import { t } from '../i18n/index.svelte.ts';
 
 	interface Props {
 		target: Target;
@@ -61,9 +62,9 @@
 <div class="fields">
 	{#if exercise.mode === 'duration'}
 		<div class="row">
-			<span class="label">Minutes</span>
+			<span class="label">{t('target.minutes')}</span>
 			<Stepper
-				label="minutes"
+				label={t('target.minutesLabel')}
 				value={target.minutes}
 				step={1}
 				min={1}
@@ -76,9 +77,9 @@
 		</div>
 	{:else}
 		<div class="row">
-			<span class="label">Sets</span>
+			<span class="label">{t('target.sets')}</span>
 			<Stepper
-				label="sets"
+				label={t('target.setsLabel')}
 				value={target.sets.length}
 				step={1}
 				min={1}
@@ -90,14 +91,21 @@
 
 	{#if hasReps}
 		<div class="row">
-			<span class="label">{isRange ? 'Reps from' : 'Reps'}</span>
-			<Stepper label="reps" value={target.repMin} step={1} min={1} max={100} onchange={setMin} />
+			<span class="label">{isRange ? t('target.repsFrom') : t('target.reps')}</span>
+			<Stepper
+				label={t('target.repsLabel')}
+				value={target.repMin}
+				step={1}
+				min={1}
+				max={100}
+				onchange={setMin}
+			/>
 		</div>
 		{#if isRange}
 			<div class="row">
-				<span class="label">Reps up to</span>
+				<span class="label">{t('target.repsUpTo')}</span>
 				<Stepper
-					label="top reps"
+					label={t('target.topRepsLabel')}
 					value={target.repMax}
 					step={1}
 					min={2}
@@ -107,7 +115,7 @@
 			</div>
 		{/if}
 		<button type="button" class="link" onclick={toggleRange} disabled={priority && isRange}>
-			{isRange ? 'Use one rep number' : 'Use a rep range'}
+			{isRange ? t('target.oneRep') : t('target.range')}
 		</button>
 	{/if}
 
@@ -115,9 +123,9 @@
 		{#if showPerSet}
 			{#each target.sets as set, i (i)}
 				<div class="row">
-					<span class="label">Set {i + 1}</span>
+					<span class="label">{t('target.set', { n: i + 1 })}</span>
 					<Stepper
-						label={`set ${i + 1} weight`}
+						label={t('target.setWeightLabel', { n: i + 1 })}
 						value={set.weightG}
 						step={exercise.stepG}
 						format={kgLabel}
@@ -128,9 +136,11 @@
 			{/each}
 		{:else}
 			<div class="row">
-				<span class="label">{exercise.mode === 'bodyweight_max' ? 'Added kg' : 'Weight'}</span>
+				<span class="label">
+					{exercise.mode === 'bodyweight_max' ? t('target.addedKg') : t('target.weight')}
+				</span>
 				<Stepper
-					label="weight"
+					label={t('target.weightLabel')}
 					value={target.sets[0]?.weightG ?? null}
 					step={exercise.stepG}
 					format={kgLabel}
@@ -148,7 +158,7 @@
 					perSet = !showPerSet;
 				}}
 			>
-				{showPerSet ? 'Apply to all sets' : 'Set each set on its own'}
+				{showPerSet ? t('target.applyAll') : t('target.each')}
 			</button>
 		{/if}
 	{/if}

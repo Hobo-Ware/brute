@@ -2,6 +2,7 @@
 	import { fade } from 'svelte/transition';
 	import { clock } from './format.ts';
 	import { reducedMotion } from './feedback.ts';
+	import { t } from '../i18n/index.svelte.ts';
 
 	interface Props {
 		endsAt: number;
@@ -21,7 +22,7 @@
 <div
 	class="rest"
 	role="timer"
-	aria-label="Rest timer"
+	aria-label={t('rest.timer')}
 	in:fade={{ duration: reducedMotion() ? 0 : 160 }}
 >
 	<div class="bar" aria-hidden="true">
@@ -29,12 +30,16 @@
 	</div>
 	<div class="row">
 		<span class="clock">
-			<span class="label">Rest</span>
+			<span class="label">{t('rest.label')}</span>
 			<span class="time" data-testid="rest-left">{clock(left)}</span>
 		</span>
-		<button type="button" class="chip" onclick={() => onshift(-15)}>-15s</button>
-		<button type="button" class="chip" onclick={() => onshift(15)}>+15s</button>
-		<button type="button" class="chip skip" onclick={onskip}>Skip</button>
+		<button type="button" class="chip" onclick={() => onshift(-15)}>
+			{t('rest.minus')}
+		</button>
+		<button type="button" class="chip" onclick={() => onshift(15)}>
+			{t('rest.plus')}
+		</button>
+		<button type="button" class="chip skip" onclick={onskip}>{t('rest.skip')}</button>
 	</div>
 </div>
 
@@ -93,6 +98,8 @@
 	.chip {
 		min-height: 48px;
 		min-width: 52px;
+		padding: 0 10px;
+		justify-content: center;
 	}
 
 	.skip {

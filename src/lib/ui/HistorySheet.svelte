@@ -1,10 +1,11 @@
 <script lang="ts">
 	import Sheet from './Sheet.svelte';
 	import { app } from '../state/app.svelte.ts';
+	import { exerciseName, ratingLabel, t } from '../i18n/index.svelte.ts';
 	import { historyFor } from '../engine/history.ts';
 	import { entryStarted, isSplit } from '../engine/progression.ts';
 	import { RATINGS, type Card, type SetLog, type Target } from '../model/types.ts';
-	import { formatKg, shortDate } from './format.ts';
+	import { formatKg, minutesText, secondsText, shortDate } from './format.ts';
 
 	interface Props {
 		open: boolean;
@@ -21,21 +22,21 @@
 
 	function setText(set: SetLog, split: boolean): string {
 		const mode = exercise?.mode ?? 'weight_reps';
-		if (mode === 'duration') return `${set.minutes ?? 0} min`;
-		const kg = set.weightG ? `${formatKg(set.weightG)} kg` : '';
+		if (mode === 'duration') return minutesText(set.minutes ?? 0);
+		const kg = set.weightG ? t('fmt.kg', { n: formatKg(set.weightG) }) : '';
 		const amount =
 			mode === 'timed_hold'
-				? `${set.seconds ?? 0}s`
+				? secondsText(set.seconds ?? 0)
 				: split
-					? `L${set.repsLeft ?? 0} R${set.repsRight ?? 0}`
+					? `${t('unit.left')}${set.repsLeft ?? 0} ${t('unit.right')}${set.repsRight ?? 0}`
 					: `${set.reps ?? 0}`;
 		return kg ? `${kg} × ${amount}` : amount;
 	}
 </script>
 
-<Sheet bind:open title={`History · ${exercise?.name ?? ''}`}>
+<Sheet bind:open title={t('history.title', { name: exerciseName(exercise) ?? '' })}>
 	{#if entries.length === 0}
-		<p class="muted empty">No sessions yet for this exercise with these targets.</p>
+		<p class="muted empty">{t('history.empty')}</p>
 	{:else}
 		<ol class="list">
 			{#each entries as entry (entry.sessionId + entry.at)}
@@ -43,7 +44,7 @@
 				<li class="row">
 					<div class="head">
 						<strong>{shortDate(entry.date)}</strong>
-						{#if rating}<span class="rating r{rating.value}">{rating.label}</span>{/if}
+						{#if rating}<span class="rating r{rating.value}">{ratingLabel(rating.value)}</span>{/if}
 					</div>
 					<div class="sets">
 						{#each entry.sets as set, i (i)}
