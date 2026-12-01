@@ -1,3 +1,4 @@
+import { normalizeColor } from '../model/colors.ts';
 import type {
 	Backup,
 	Block,
@@ -194,8 +195,7 @@ function readBlock(r: Reader, v: unknown, p: string): Block {
 
 function readRoutine(r: Reader, v: unknown, p: string): Routine {
 	const o = r.obj(v, p);
-	const color = r.str(o.color, `${p}.color`);
-	if (!/^#[0-9a-fA-F]{6}$/.test(color)) r.fail(`${p}.color`, 'a color like #FF7A6B');
+	const color = normalizeColor(r.str(o.color, `${p}.color`));
 	return {
 		id: r.str(o.id, `${p}.id`),
 		name: r.str(o.name, `${p}.name`),
@@ -267,7 +267,7 @@ function readSession(r: Reader, v: unknown, p: string): Session {
 		id: r.str(o.id, `${p}.id`),
 		routineId: r.str(o.routineId, `${p}.routineId`),
 		routineName: r.str(o.routineName, `${p}.routineName`),
-		color: r.str(o.color, `${p}.color`),
+		color: normalizeColor(r.str(o.color, `${p}.color`)),
 		date,
 		startedAt: r.str(o.startedAt, `${p}.startedAt`),
 		finishedAt: r.strOrNull(o.finishedAt, `${p}.finishedAt`),

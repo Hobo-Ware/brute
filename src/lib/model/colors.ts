@@ -15,6 +15,13 @@ export const ACCENTS = [
 
 export const DEFAULT_ACCENT = ACCENTS[0].hex;
 
+export function normalizeColor(value: string): string {
+	const text = value.trim();
+	if (/^#[0-9a-fA-F]{6}$/.test(text)) return text.toUpperCase();
+	const key = text.toLowerCase();
+	return ACCENTS.find((a) => a.id === key)?.hex ?? DEFAULT_ACCENT;
+}
+
 function channel(value: number): number {
 	const c = value / 255;
 	return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
