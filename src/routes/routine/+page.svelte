@@ -42,6 +42,8 @@
 	let restOpen = $state(false);
 	let historyOpen = $state(false);
 	let routineMenuOpen = $state(false);
+	let colorOpen = $state(false);
+	const accentName = $derived(ACCENTS.find((a) => a.hex === routine?.color)?.name ?? 'Custom');
 	let confirmDelete = $state(false);
 
 	let activeCardId = $state<string | null>(null);
@@ -173,30 +175,23 @@
 			</button>
 		</header>
 
-		<input
-			class="name"
-			aria-label="Routine name"
-			placeholder="Name this routine"
-			maxlength="40"
-			bind:value={routine.name}
-			onchange={save}
-		/>
-
-		<div class="colors" role="radiogroup" aria-label="Accent color">
-			{#each ACCENTS as accent (accent.id)}
-				<button
-					type="button"
-					role="radio"
-					aria-checked={routine.color === accent.hex}
-					aria-label={accent.name}
-					class="swatch"
-					style:background={accent.hex}
-					onclick={() => {
-						routine.color = accent.hex;
-						save();
-					}}
-				></button>
-			{/each}
+		<div class="title-row">
+			<input
+				class="name"
+				aria-label="Routine name"
+				placeholder="Name this routine"
+				maxlength="40"
+				bind:value={routine.name}
+				onchange={save}
+			/>
+			<button
+				type="button"
+				class="color-btn"
+				style:background={routine.color}
+				aria-label={`Color: ${accentName}. Change`}
+				aria-haspopup="dialog"
+				onclick={() => (colorOpen = true)}
+			></button>
 		</div>
 
 		<ol class="blocks" bind:this={list} data-sortable aria-label="Cards">
@@ -302,7 +297,7 @@
 			<button type="button" class="btn primary big" onclick={() => (pickerOpen = true)}>
 				+ Add exercise
 			</button>
-			<button type="button" class="btn" onclick={() => (slotOpen = true)}>+ Open slot</button>
+			<button type="button" class="btn slot" onclick={() => (slotOpen = true)}>+ Open slot</button>
 		</div>
 	</div>
 
@@ -455,6 +450,26 @@
 		</div>
 	</Sheet>
 
+	<Sheet bind:open={colorOpen} title="Routine color">
+		<div class="colors" role="radiogroup" aria-label="Accent color">
+			{#each ACCENTS as accent (accent.id)}
+				<button
+					type="button"
+					role="radio"
+					aria-checked={routine.color === accent.hex}
+					aria-label={accent.name}
+					class="swatch"
+					style:background={accent.hex}
+					onclick={() => {
+						routine.color = accent.hex;
+						save();
+						colorOpen = false;
+					}}
+				></button>
+			{/each}
+		</div>
+	</Sheet>
+
 	<Sheet bind:open={routineMenuOpen} title={routine.name || 'Routine'}>
 		<div class="menu">
 			<button type="button" class="btn" onclick={duplicate}>Duplicate routine</button>
@@ -492,7 +507,38 @@
 		text-decoration: none;
 	}
 
+	.title-row {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		margin-bottom: 22px;
+	}
+
+	.color-btn {
+		flex: none;
+		width: 48px;
+		height: 48px;
+		border-radius: 999px;
+		border: var(--border);
+		box-shadow:
+			inset 0 0 0 4px var(--bg),
+			var(--shadow);
+		transition: transform 160ms var(--spring);
+	}
+
+	.color-btn:active {
+		transform: scale(0.94);
+	}
+
+	@media (hover: hover) {
+		.color-btn:hover {
+			transform: scale(1.06);
+		}
+	}
+
 	.name {
+		flex: 1;
+		min-width: 0;
 		width: 100%;
 		border: 0;
 		border-bottom: 3px solid var(--accent);
@@ -513,8 +559,8 @@
 		display: grid;
 		grid-template-columns: repeat(5, 48px);
 		justify-content: space-between;
-		row-gap: 10px;
-		margin: 18px 0 22px;
+		row-gap: 14px;
+		padding: 4px 0 8px;
 	}
 
 	.swatch {
@@ -605,9 +651,28 @@
 	}
 
 	.add {
-		display: grid;
-		gap: 12px;
-		margin-top: 20px;
+		position: sticky;
+		bottom: 0;
+		z-index: 5;
+		display: flex;
+		gap: 10px;
+		margin: 20px -16px 0;
+		padding: 18px 16px calc(14px + var(--safe-bottom));
+		background: linear-gradient(
+			to top,
+			var(--bg) 70%,
+			color-mix(in srgb, var(--bg) 0%, transparent)
+		);
+	}
+
+	.add .big {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.add .slot {
+		flex: none;
+		min-height: 60px;
 	}
 
 	.menu {

@@ -28,8 +28,10 @@
 		<div class="fill" style:transform={`scaleX(${ratio})`}></div>
 	</div>
 	<div class="row">
-		<span class="label">Rest</span>
-		<span class="time" data-testid="rest-left">{clock(left)}</span>
+		<span class="clock">
+			<span class="label">Rest</span>
+			<span class="time" data-testid="rest-left">{clock(left)}</span>
+		</span>
 		<button type="button" class="chip" onclick={() => onshift(-15)}>-15s</button>
 		<button type="button" class="chip" onclick={() => onshift(15)}>+15s</button>
 		<button type="button" class="chip skip" onclick={onskip}>Skip</button>
@@ -67,8 +69,15 @@
 		gap: 6px;
 	}
 
+	.clock {
+		flex: 1;
+		min-width: 0;
+		display: grid;
+		line-height: 1.05;
+	}
+
 	.label {
-		font-size: 13px;
+		font-size: 11px;
 		font-weight: 800;
 		text-transform: uppercase;
 		letter-spacing: 0.06em;
@@ -76,7 +85,6 @@
 	}
 
 	.time {
-		flex: 1;
 		font-size: 24px;
 		font-weight: 900;
 		font-variant-numeric: tabular-nums;

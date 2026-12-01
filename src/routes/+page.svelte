@@ -35,6 +35,11 @@
 	);
 	const reminder = $derived(app.exportReminderDue(now));
 
+	function pickDay(d: DayInfo) {
+		selected = d.day;
+		if (!d.routineId && !d.finished && !d.past && app.routines.length > 0) planOpen = true;
+	}
+
 	function move(from: DayInfo, to: DayInfo) {
 		if (movePlan(app.schedule, week, from, to)) {
 			app.saveSchedule();
@@ -78,7 +83,7 @@
 	</button>
 {/if}
 
-<WeekStrip {days} {selected} onselect={(d: DayInfo) => (selected = d.day)} onmove={move} />
+<WeekStrip {days} {selected} onselect={pickDay} onmove={move} />
 
 <section class="preview card" style:--accent={day.finished?.color ?? routine?.color ?? '#E6E0D6'}>
 	<header class="ph">
@@ -143,12 +148,16 @@
 		>
 			Start workout
 		</button>
-		<div class="row">
+		<div class="row pair">
 			{#if !day.past}
-				<button type="button" class="btn ghost" onclick={() => (planOpen = true)}>Change</button>
+				<button type="button" class="btn" onclick={() => (planOpen = true)}>
+					<span aria-hidden="true">⇄</span> Swap
+				</button>
 			{/if}
 			{#if days.some((d) => canDrop(day, d))}
-				<button type="button" class="btn ghost" onclick={() => (moveOpen = true)}>Move to…</button>
+				<button type="button" class="btn" onclick={() => (moveOpen = true)}>
+					<span aria-hidden="true">→</span> Move day
+				</button>
 			{/if}
 		</div>
 	{:else}
@@ -161,17 +170,18 @@
 			{/if}
 		</div>
 	{/if}
-	{#if app.routines.length > 0}
-		<button
-			type="button"
-			class="btn ghost other"
-			disabled={!!app.activeSession}
-			onclick={() => (startOpen = true)}
-		>
-			Start another routine
-		</button>
-	{/if}
 </section>
+
+{#if app.routines.length > 0}
+	<button
+		type="button"
+		class="other"
+		disabled={!!app.activeSession}
+		onclick={() => (startOpen = true)}
+	>
+		Start a different routine
+	</button>
+{/if}
 
 <RoutinePicker
 	bind:open={planOpen}
@@ -272,13 +282,17 @@
 		padding: 18px;
 		display: grid;
 		gap: 14px;
-		border-top: 10px solid var(--accent);
 	}
 
 	.ph {
 		display: grid;
 		gap: 2px;
 		position: relative;
+		margin: -18px -18px 0;
+		padding: 14px 18px;
+		border-bottom: 2px solid var(--line);
+		border-radius: calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0 0;
+		background: color-mix(in srgb, var(--accent) 28%, var(--paper));
 	}
 
 	.ph h2 {
@@ -289,8 +303,8 @@
 
 	.badge {
 		position: absolute;
-		right: 0;
-		top: 0;
+		right: 18px;
+		top: 14px;
 		font-size: 12px;
 		font-weight: 800;
 		padding: 3px 10px;
@@ -380,8 +394,35 @@
 		display: none;
 	}
 
+	.pair > .btn {
+		flex: 1 1 0;
+		min-width: 0;
+		white-space: nowrap;
+	}
+
 	.other {
-		justify-self: start;
+		display: block;
+		min-height: var(--tap);
+		margin: 10px auto 0;
+		padding: 0 16px;
+		border: 0;
+		background: none;
+		font-weight: 800;
+		font-size: 15px;
+		color: var(--ink-soft);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		text-decoration-thickness: 2px;
+	}
+
+	.other:disabled {
+		opacity: 0.45;
+	}
+
+	@media (hover: hover) {
+		.other:hover:not(:disabled) {
+			color: var(--ink);
+		}
 	}
 
 	.moves {
