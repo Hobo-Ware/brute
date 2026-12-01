@@ -8,9 +8,9 @@ declare global {
 	}
 }
 
-async function check(page: Page, name: string, width: number) {
+async function check(page: Page, name: string, width: number, measureShift = true) {
 	await page.waitForTimeout(450);
-	const { shift, scrollWidth, innerWidth, widest } = await page.evaluate(() => {
+	const { shift, scrollWidth, innerWidth, widest, escapes } = await page.evaluate(() => {
 		let widest = '';
 		let right = 0;
 		const scrollers = [...document.querySelectorAll<HTMLElement>('body *')].filter((el) =>
@@ -26,7 +26,27 @@ async function check(page: Page, name: string, width: number) {
 				widest = `${el.tagName}.${el.className} ${Math.round(rect.right)}`;
 			}
 		}
+		const escapes: string[] = [];
+		for (const btn of document.querySelectorAll<HTMLElement>('button, a')) {
+			const rect = btn.getBoundingClientRect();
+			if (rect.width === 0 || rect.height === 0) continue;
+			let box = btn.parentElement;
+			while (
+				box &&
+				box !== document.body &&
+				parseFloat(getComputedStyle(box).borderRightWidth) === 0
+			)
+				box = box.parentElement;
+			if (!box || box === document.body) continue;
+			if (scrollers.some((sc) => sc.contains(btn) && box.contains(sc))) continue;
+			const outer = box.getBoundingClientRect();
+			if (rect.right > outer.right + 0.5 || rect.left < outer.left - 0.5)
+				escapes.push(
+					`${btn.textContent?.trim() || btn.getAttribute('aria-label')} outside ${box.className}`
+				);
+		}
 		return {
+			escapes,
 			shift: window.__shift,
 			scrollWidth: Math.max(document.documentElement.scrollWidth, Math.ceil(right - 0.5)),
 			innerWidth: window.innerWidth,
@@ -34,7 +54,8 @@ async function check(page: Page, name: string, width: number) {
 		};
 	});
 	expect(scrollWidth, `${name} sideways overflow: ${widest}`).toBeLessThanOrEqual(innerWidth);
-	expect(shift, `${name} layout shift`).toBeLessThan(0.01);
+	expect(escapes, `${name} controls outside their box`).toEqual([]);
+	if (measureShift) expect(shift, `${name} layout shift`).toBeLessThan(0.01);
 	await page.screenshot({ path: `test-results/shots/${width}-${name}.png`, fullPage: true });
 }
 
@@ -83,6 +104,13 @@ for (const width of [360, 430]) {
 			await page.getByRole('link', { name: /Demo Day/ }).click();
 			await expect(page).toHaveURL(/\/routine\?id=/);
 			await check(page, 'builder', width);
+			await page.screenshot({ path: `test-results/shots/${width}-builder-view.png` });
+			await page.getByRole('button', { name: /^Color: / }).click();
+			await check(page, 'colors', width);
+			await page.screenshot({ path: `test-results/shots/${width}-colors-view.png` });
+			await page.getByRole('radio', { name: 'Lilac' }).click();
+			await expect(page.getByRole('button', { name: 'Color: Lilac. Change' })).toBeVisible();
+			await expect(page.locator('dialog[open]')).toHaveCount(0);
 
 			await page.getByRole('button', { name: '+ Add exercise' }).click();
 			await check(page, 'library', width);
@@ -106,6 +134,7 @@ for (const width of [360, 430]) {
 			await page.keyboard.press('Enter');
 			await row.getByRole('button', { name: 'DONE!' }).click();
 			await page.waitForTimeout(900);
+			await check(page, 'strips-full', width, false);
 			await page.evaluate(() => window.scrollTo(0, 0));
 			await page.screenshot({ path: `test-results/shots/${width}-strips.png` });
 

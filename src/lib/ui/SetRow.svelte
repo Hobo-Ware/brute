@@ -111,7 +111,9 @@
 				aria-expanded={expanded}
 				onclick={onexpand}
 			>
-				{kg || '✎'}
+				{#if kg}{kg}{:else}<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" />
+					</svg>{/if}
 			</button>
 		</div>
 		{#if switching && halfAt}
@@ -161,7 +163,9 @@
 				aria-expanded={expanded}
 				onclick={onexpand}
 			>
-				✎
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" />
+				</svg>
 			</button>
 		</div>
 	{/if}
@@ -341,9 +345,29 @@
 	}
 
 	.check {
-		width: 26px;
-		height: 26px;
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
 		flex: none;
+		border: 2px solid var(--line);
+		border-radius: 999px;
+		background: var(--paper);
+		transition: background-color 160ms var(--ease) 80ms;
+	}
+
+	.filled .check {
+		background: var(--ink);
+	}
+
+	.check svg {
+		width: 18px;
+		height: 18px;
+		fill: none;
+		stroke: var(--accent);
+		stroke-width: 3.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 		opacity: 0;
 		transform: scale(0.4);
 		transition:
@@ -351,19 +375,9 @@
 			transform 260ms var(--spring) 120ms;
 	}
 
-	.filled .check {
+	.filled .check svg {
 		opacity: 1;
 		transform: scale(1);
-	}
-
-	.check svg {
-		width: 100%;
-		height: 100%;
-		fill: none;
-		stroke: var(--ink);
-		stroke-width: 3.4;
-		stroke-linecap: round;
-		stroke-linejoin: round;
 	}
 
 	.edit,
@@ -371,12 +385,31 @@
 		flex: none;
 		min-width: 48px;
 		padding: 0 8px;
-		border: 2px solid var(--line-soft);
+		border: 2px solid var(--line);
 		border-radius: 16px;
-		background: transparent;
+		background: var(--paper);
 		font-weight: 800;
 		font-size: 14px;
-		color: var(--ink-soft);
+		color: var(--ink);
+	}
+
+	.edit svg {
+		display: block;
+		width: 20px;
+		height: 20px;
+		margin: auto;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	@media (hover: hover) {
+		.edit:hover,
+		.watch:hover {
+			background: var(--wash);
+		}
 	}
 
 	.edit[aria-expanded='true'] {

@@ -154,8 +154,12 @@
 						<span class="pill-text">{nameOf(day.routineId)}</span>
 					</span>
 					{#if day.missed}<span class="missed-label">missed</span>{/if}
-				{:else}
+				{:else if day.past}
 					<span class="rest" aria-hidden="true"></span>
+				{:else}
+					<span class="plus" aria-hidden="true">
+						<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+					</span>
 				{/if}
 			</span>
 		</button>
@@ -316,6 +320,36 @@
 		border-radius: 999px;
 		background: var(--line-soft);
 		margin-top: 40px;
+	}
+
+	.plus {
+		display: grid;
+		place-items: center;
+		width: 30px;
+		height: 30px;
+		margin-top: 30px;
+		border: 2px dashed var(--ink-faint);
+		border-radius: 999px;
+		color: var(--ink-faint);
+		transition:
+			color 160ms var(--ease),
+			border-color 160ms var(--ease);
+	}
+
+	.plus svg {
+		width: 14px;
+		height: 14px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 3;
+		stroke-linecap: round;
+	}
+
+	@media (hover: hover) {
+		.day:hover .plus {
+			color: var(--ink);
+			border-color: var(--ink);
+		}
 	}
 
 	.dragging .day.target {

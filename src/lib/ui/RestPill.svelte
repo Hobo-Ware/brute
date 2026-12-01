@@ -12,19 +12,27 @@
 </script>
 
 <div class="pill-row" data-row>
-	<button type="button" class="pill" onclick={onedit} aria-label={`Rest ${clock(seconds)}, change`}>
-		<span aria-hidden="true">⏱</span>
-		<span>{superset ? 'Rest after superset' : 'Rest'} {clock(seconds)}</span>
-	</button>
-	{#if onlink}
-		<button type="button" class="link" onclick={onlink} aria-label="Link as superset">
-			<svg viewBox="0 0 24 24" aria-hidden="true">
-				<path
-					d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
-				/>
-			</svg>
+	<div class="joint">
+		<button
+			type="button"
+			class="part"
+			onclick={onedit}
+			aria-label={`${superset ? 'Rest after superset' : 'Rest'} ${clock(seconds)}, change`}
+		>
+			<span aria-hidden="true">⏱</span>
+			<span>{clock(seconds)}</span>
 		</button>
-	{/if}
+		{#if onlink}
+			<span class="dot" aria-hidden="true"></span>
+			<button type="button" class="part" onclick={onlink} aria-label="Link as superset">
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path
+						d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
+					/>
+				</svg>
+			</button>
+		{/if}
+	</div>
 </div>
 
 <style>
@@ -32,7 +40,6 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 8px;
 		height: 48px;
 		position: relative;
 	}
@@ -47,38 +54,61 @@
 		z-index: -1;
 	}
 
-	.pill {
+	.joint {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
-		min-height: 36px;
-		padding: 0 14px;
-		border: 2px solid var(--line);
+		height: 32px;
+		border: 1.5px solid var(--line-soft);
 		border-radius: 999px;
 		background: var(--bg);
+		color: var(--ink-soft);
+	}
+
+	.part {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		height: 100%;
+		padding: 0 12px;
+		border: 0;
+		border-radius: 999px;
+		background: none;
+		color: inherit;
 		font-weight: 700;
-		font-size: 14px;
+		font-size: 13px;
 		font-variant-numeric: tabular-nums;
+		transition: color 140ms var(--ease);
 	}
 
-	.link {
-		display: grid;
-		place-items: center;
-		width: 40px;
-		height: 40px;
-		border: 2px solid var(--line);
+	.part::after {
+		content: '';
+		position: absolute;
+		inset: -8px 0;
+	}
+
+	.dot {
+		width: 3px;
+		height: 3px;
 		border-radius: 999px;
-		background: var(--bg);
+		background: currentColor;
+		opacity: 0.6;
 	}
 
-	.link:active,
-	.pill:active {
+	.part:active {
+		color: var(--ink);
 		background: var(--wash);
 	}
 
+	@media (hover: hover) {
+		.part:hover {
+			color: var(--ink);
+		}
+	}
+
 	svg {
-		width: 18px;
-		height: 18px;
+		width: 16px;
+		height: 16px;
 		fill: none;
 		stroke: currentColor;
 		stroke-width: 2.4;

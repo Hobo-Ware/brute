@@ -12,13 +12,11 @@ test('plan the week, drag a workout to another day, and see next week unchanged'
 	await open(page, '/');
 
 	await page.getByRole('option', { name: /^Wed 4/ }).click();
-	await page.getByRole('button', { name: 'Pick a routine' }).click();
 	await page.getByRole('button', { name: 'Every week' }).click();
 	await page.getByRole('button', { name: 'Legs' }).click();
 	await expect(page.getByRole('option', { name: 'Wed 4, Legs' })).toBeVisible();
 
 	await page.getByRole('option', { name: /^Fri 6/ }).click();
-	await page.getByRole('button', { name: 'Pick a routine' }).click();
 	await page.getByRole('button', { name: 'Push' }).click();
 	await expect(page.getByRole('option', { name: 'Fri 6, Push' })).toBeVisible();
 	await sheetsClosed(page);
@@ -62,7 +60,7 @@ test('a missed day shows as missed and can move to today through the menu', asyn
 	await page.reload();
 	await expect(page.getByRole('option', { name: 'Mon 2, Legs, missed' })).toBeVisible();
 	await page.getByRole('option', { name: /^Mon 2/ }).click();
-	await page.getByRole('button', { name: 'Move to…' }).click();
+	await page.getByRole('button', { name: 'Move day' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Move to' });
 	await expect(sheet.getByRole('button', { name: 'Tuesday' })).toHaveCount(0);
 	await sheet.getByRole('button', { name: 'Wednesday' }).click();

@@ -94,6 +94,7 @@
 	class:done
 	class:skipped
 	class:lifted
+	class:grouped={!!letter}
 	class:priority={log.card.priority}
 	data-log={log.card.id}
 	aria-label={title}
@@ -210,10 +211,18 @@
 		border-radius: var(--radius);
 		background: var(--paper);
 		box-shadow: var(--shadow);
-		border-left: 8px solid var(--accent);
 		transition:
 			padding 320ms var(--ease),
 			box-shadow 160ms var(--ease);
+	}
+
+	.wcard.grouped .head,
+	.wcard.skipped .head {
+		margin: 0;
+		padding: 0;
+		border-bottom: 0;
+		border-radius: 0;
+		background: none;
 	}
 
 	.wcard.lifted {
@@ -230,13 +239,17 @@
 
 	.wcard.skipped {
 		background: var(--wash);
-		border-left-color: var(--line-soft);
 	}
 
 	.head {
 		display: flex;
 		align-items: center;
 		gap: 10px;
+		margin: -14px -14px 0;
+		padding: 10px 8px 10px 14px;
+		border-bottom: 2px solid var(--line);
+		border-radius: calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0 0;
+		background: color-mix(in srgb, var(--accent) 28%, var(--paper));
 		touch-action: pan-y;
 		user-select: none;
 		-webkit-user-select: none;

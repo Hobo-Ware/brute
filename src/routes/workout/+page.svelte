@@ -526,9 +526,10 @@
 	}
 
 	.block.superset {
-		padding: 10px 0 10px 12px;
-		border-left: 5px solid var(--accent);
-		border-radius: 4px;
+		padding: 10px 8px;
+		border: var(--border);
+		border-radius: calc(var(--radius) + 4px);
+		background: color-mix(in srgb, var(--accent) 28%, var(--bg));
 	}
 
 	.ss-label {

@@ -9,21 +9,23 @@
 </script>
 
 <nav class="tabbar" aria-label="Main">
-	{#each tabs as tab (tab.href)}
-		{@const current = page.url.pathname === tab.href}
-		<a href={tab.href} class="tab" aria-current={current ? 'page' : undefined}>
-			<svg viewBox="0 0 24 24" aria-hidden="true">
-				{#if tab.icon === 'week'}
-					<rect x="3" y="5" width="18" height="16" rx="4" />
-					<path d="M3 10h18M8 3v4M16 3v4" />
-				{:else}
-					<rect x="4" y="3" width="16" height="7" rx="3" />
-					<rect x="4" y="14" width="16" height="7" rx="3" />
-				{/if}
-			</svg>
-			<span>{tab.label}</span>
-		</a>
-	{/each}
+	<div class="bar">
+		{#each tabs as tab (tab.href)}
+			{@const current = page.url.pathname === tab.href}
+			<a href={tab.href} class="tab" aria-current={current ? 'page' : undefined}>
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					{#if tab.icon === 'week'}
+						<rect x="3" y="5" width="18" height="16" rx="4" />
+						<path d="M3 10h18M8 3v4M16 3v4" />
+					{:else}
+						<rect x="4" y="3" width="16" height="7" rx="3" />
+						<rect x="4" y="14" width="16" height="7" rx="3" />
+					{/if}
+				</svg>
+				<span>{tab.label}</span>
+			</a>
+		{/each}
+	</div>
 </nav>
 
 <style>
@@ -32,18 +34,30 @@
 		left: 50%;
 		bottom: 0;
 		z-index: 20;
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 8px;
 		width: min(100%, var(--col));
 		height: calc(var(--tabbar-h) + var(--safe-bottom));
-		padding: 8px 16px calc(8px + var(--safe-bottom));
+		padding: 6px 16px calc(10px + var(--safe-bottom));
 		transform: translateX(-50%);
-		background: color-mix(in srgb, var(--bg) 88%, transparent);
-		backdrop-filter: blur(12px);
-		-webkit-backdrop-filter: blur(12px);
-		border-top: 2px solid var(--line);
+		background: linear-gradient(
+			to top,
+			var(--bg) 55%,
+			color-mix(in srgb, var(--bg) 0%, transparent)
+		);
+		pointer-events: none;
 		view-transition-name: tabbar;
+	}
+
+	.bar {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 4px;
+		height: 100%;
+		padding: 4px;
+		border: var(--border);
+		border-radius: 999px;
+		background: var(--paper);
+		box-shadow: var(--shadow);
+		pointer-events: auto;
 	}
 
 	.tab {
@@ -60,6 +74,13 @@
 		transition:
 			background-color 180ms var(--ease),
 			color 180ms var(--ease);
+	}
+
+	@media (hover: hover) {
+		.tab:not([aria-current='page']):hover {
+			background: var(--wash);
+			color: var(--ink);
+		}
 	}
 
 	.tab[aria-current='page'] {
