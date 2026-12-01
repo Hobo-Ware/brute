@@ -158,7 +158,7 @@
 			{/if}
 		</div>
 	{/if}
-	{#if !day.finished && app.routines.length > 0}
+	{#if app.routines.length > 0}
 		<button
 			type="button"
 			class="btn ghost other"
