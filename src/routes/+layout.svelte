@@ -8,6 +8,7 @@
 	import { loadFonts } from '#lib/ui/fonts.ts';
 	import { registerServiceWorker } from '#lib/ui/sw.ts';
 	import { app } from '#lib/state/app.svelte.ts';
+	import { cloud } from '#lib/state/cloud.svelte.ts';
 	import { language, setLanguage } from '#lib/i18n/index.svelte.ts';
 	import type { LayoutProps } from './$types';
 
@@ -27,6 +28,7 @@
 				await goto(resolve('/workout'), { replaceState: true });
 			}
 			if (app.settings.language) setLanguage(app.settings.language);
+			void cloud.load();
 			ready = true;
 			rememberScreen();
 			document.documentElement.dataset.ready = 'true';
