@@ -27,7 +27,7 @@
 		type LogRef
 	} from '#lib/workout/flow.ts';
 	import { Sortable } from '#lib/ui/sortable.svelte.ts';
-	import { chime, pow, reducedMotion, vibrate } from '#lib/ui/feedback.ts';
+	import { POW_MS, chime, pow, reducedMotion, vibrate } from '#lib/ui/feedback.ts';
 	import { cardTitle } from '#lib/ui/cardText.ts';
 	import { clock } from '#lib/ui/format.ts';
 	import WorkoutCard from '#lib/ui/WorkoutCard.svelte';
@@ -138,7 +138,7 @@
 		save();
 		await tick();
 		if (everythingDone(session)) {
-			setTimeout(() => void finish(), reducedMotion() ? 150 : 900);
+			setTimeout(() => void finish(), reducedMotion() ? 150 : POW_MS);
 			return;
 		}
 		const next = nextOpenRef(session);
@@ -150,7 +150,7 @@
 					.querySelector(`[data-log="${CSS.escape(id)}"]`)
 					?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
 			},
-			reducedMotion() ? 0 : 360
+			reducedMotion() ? 0 : POW_MS - 300
 		);
 	}
 

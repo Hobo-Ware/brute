@@ -388,7 +388,7 @@
 		border-radius: 999px;
 		border: 2px solid var(--line);
 		background: var(--accent);
-		animation: tick-in 420ms var(--spring);
+		animation: tick-in 700ms var(--spring) 200ms backwards;
 	}
 
 	.skipped .tick {
@@ -407,7 +407,7 @@
 
 	.draw {
 		stroke-dasharray: 24;
-		animation: draw 360ms var(--ease) 120ms backwards;
+		animation: draw 520ms var(--ease) 500ms backwards;
 	}
 
 	.strip-text {

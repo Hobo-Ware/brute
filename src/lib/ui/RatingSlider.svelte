@@ -178,7 +178,7 @@
 		font-weight: 900;
 		font-size: 18px;
 		letter-spacing: 0.02em;
-		animation: wobble 260ms var(--spring);
+		animation: wobble 460ms var(--spring);
 		white-space: nowrap;
 	}
 
@@ -299,7 +299,7 @@
 		transition:
 			transform 100ms var(--ease),
 			box-shadow 100ms var(--ease);
-		animation: stamp-in 420ms var(--spring) 80ms backwards;
+		animation: stamp-in 600ms var(--spring) 120ms backwards;
 	}
 
 	.stamp:active {
