@@ -1,0 +1,13 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "brute",
+	"account_id": "e0a868a848871902edb69a5122dbb36f",
+	"compatibility_date": "2026-11-01",
+	"assets": {
+		"directory": "./build",
+		"not_found_handling": "single-page-application",
+		"html_handling": "drop-trailing-slash"
+	},
+	"routes": [{ "pattern": "brute.hoboware.dev", "custom_domain": true }],
+	"observability": { "enabled": false }
+}
