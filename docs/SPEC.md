@@ -19,7 +19,7 @@ This spec is the source of truth. "Must" means v1 does not ship without it.
 | Week | Monday to Sunday, in the device's time zone. |
 | License | GPL-3.0-or-later. |
 
-**Not in v1:** email or password accounts, sync between live devices, sharing, nutrition, body measurements, warm-up
+**Not in v1:** email or password accounts, sync between live devices, sharing, warm-up
 sets, pounds, dark theme, translated interface, charts, notifications while the
 phone is locked.
 
@@ -53,10 +53,11 @@ still fit at 360px wide.
 
 ## 3. Navigation
 
-A bottom bar with two tabs:
+A bottom bar with three tabs:
 
 1. **This week** (home)
 2. **Routines** (builder and exercise library)
+3. **Me** (phase, body diary and phase timeline, section 10b)
 
 A small menu on the home screen holds backup, restore, the cloud backup and the goal banner text.
 
@@ -428,10 +429,29 @@ interface Session {
   restEndsAt: string | null;
 }
 
+type PhaseKind = 'deficit' | 'gain' | 'recomp' | 'maintenance' | 'recovery';
+
+interface Phase {
+  id: string; kind: PhaseKind;
+  startDate: string; // local YYYY-MM-DD
+  endDate: string | null; // null for the current phase
+}
+
+// One row per calendar day. Weight in grams, lengths in millimetres.
+interface BodyDay {
+  date: string; // local YYYY-MM-DD, the key
+  weightG: number | null; kcal: number | null;
+  waistMm: number | null; hipsMm: number | null; chestMm: number | null;
+  thighMm: number | null; armMm: number | null;
+}
+
+type PhaseTargets = Record<PhaseKind, number | null>; // kcal per day
+
 interface Backup {
-  app: 'brute'; version: 1; exportedAt: string;
+  app: 'brute'; version: 2; exportedAt: string;
   goalBanner: string; exercises: Exercise[]; routines: Routine[];
   schedule: Schedule; sessions: Session[];
+  bodyLog: BodyDay[]; phases: Phase[]; phaseTargets: PhaseTargets;
 }
 ```
 
@@ -456,7 +476,9 @@ and targets, so editing a routine never rewrites history.
 - Ask the browser for persistent storage. If the last export is older than 30
   days and there are new sessions, show a quiet reminder.
 - Stored data has a version number, and every change to it ships with a
-  migration and a test.
+  migration and a test. Backup version 2 adds the Me tab data. A version 1 file
+  still imports: its migration step adds an empty body log, no phases and no
+  targets.
 - Personal routines and training data never go into this repository.
 
 ## 10a. Cloud backup
@@ -493,6 +515,53 @@ turns this on.
   requests are rate limited to 10 a minute per address. A session lasts one
   year. The service worker never caches or intercepts `/api/*`.
 - **No third parties:** the only requests are to the app's own origin.
+
+## 10b. Me tab
+
+A simple body diary. Numbers only: no food database, no meals.
+
+- **Data.** `bodyLog` holds one `BodyDay` per local calendar day (key `date`).
+  `phases` holds `Phase` rows. The kcal target for each phase kind lives in the
+  meta row `phaseTargets`. All three are part of export, import (merge and
+  replace) and the cloud backup. Merge keeps local days and targets, adds
+  missing days and phases by id, and ends an incoming current phase the day
+  before the local current phase starts.
+- **Phases.** Calorie deficit (Sky), Muscle gain (Tangerine), Recomposition
+  (Lilac), Maintenance (Mint) and Recovery (Sand), using the palette from
+  section 2. Choosing a different phase ends the current one yesterday and
+  starts the new one today. If the current phase started today, its kind is
+  changed instead. Choosing the same phase does nothing. Before any phase is
+  chosen there is no current phase, and logs still save. A day belongs to the
+  phase whose date range holds it. Days before the first phase show in a
+  neutral "Before phases" card.
+- **Phase card (top).** The current phase as a colored pill with its start
+  date and length, its target in kcal per day (stepper, step 50, 800 to 6000,
+  empty allowed) and a **Change phase** sheet that lists the five presets,
+  each with its own editable target. First run: "Pick your phase".
+- **Today card.** Weight (kg, step 0.1) and calories (kcal, step 50) as
+  steppers, prefilled from the last logged value but not saved until changed,
+  then saved at once with a "Saved" tick. Previous and next day arrows (no
+  future days) fill a missed day. **Add measurements** opens waist, hips or
+  glutes, chest, thigh and arm in cm (step 0.5), each optional. Closed, it shows
+  when the body was last measured.
+- **Timeline.** Phase cards, newest first: name, date range, length, target
+  against average kcal, start and end weight with the change, measurement
+  changes that exist, a verdict line and a small smooth weight line (the
+  7-day moving average of logged weights, drawn as inline SVG). Tapping a card
+  opens a sheet with weekly pill rows (Monday weeks: average kcal, average
+  weight, days logged) that expand to daily rows. The sheet is read only; a past
+  day is edited from the Today card.
+- **Verdict.** Needs a phase target and at least 3 logged days. Calories are
+  "on target" within 5 percent of the target, otherwise "N% under" or "N%
+  over". Weight is "steady" within 1 kg between the first and last weigh-in,
+  otherwise "down X kg" or "up X kg", and needs two weigh-ins. For example:
+  "Ate around your target. Weight steady." or "Ate 8% under target. Weight down
+  1.6 kg." Without a verdict the numbers still show.
+- **Routines link.** When a current phase exists, Routines shows a colored pill
+  with its name above the goal banner, even when the banner is empty. Tapping
+  it opens Me. The free-text banner is unchanged.
+- The pure math (summaries, weeks, verdict, trend) lives in `src/lib/body`
+  with no UI, storage or clock access; today is passed in.
 
 ## 11. Stack
 

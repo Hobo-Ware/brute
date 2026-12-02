@@ -13,6 +13,7 @@ lift next time.
 - Build routines by dragging cards, including supersets
 - Track sets per leg or per arm, timed holds and cardio
 - Suggest your next weight or reps from what you lifted and how hard it felt
+- Keep a simple body diary on the Me tab: phases with calorie targets, daily weight and calories, measurements and a phase timeline
 - Work offline, with your data kept on your own phone, and optionally back it up with a passkey
 
 ## Run it
