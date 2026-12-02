@@ -28,7 +28,8 @@ export function moveCard(
 	const dragged = all.find((p) => p.card.id === cardId);
 	if (!dragged) return;
 	const others = all.filter((p) => p.card.id !== cardId);
-	const origin = routine.blocks.find((b) => b.id === dragged.blockId)!;
+	const origin = routine.blocks.find((b) => b.id === dragged.blockId);
+	if (!origin) return;
 	const wasAlone = origin.cards.length === 1;
 
 	const blocks: Block[] = routine.blocks.map((b) => ({
