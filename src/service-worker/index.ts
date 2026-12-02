@@ -2,12 +2,14 @@ import { self } from '$app/service-worker';
 import { immutable, assets, prerendered } from '$app/manifest';
 import { version } from '$app/env';
 
-const CACHE = `brute-${version}`;
+const CACHE = `brute-app-${version}`;
 const scope = () => self.registration.scope;
 const toUrl = (path: string) => new URL(path, scope()).href;
 
 self.addEventListener('install', (event) => {
-	const files = [...immutable, ...assets, ...prerendered].map((file) => toUrl(file.path));
+	const files = [...immutable, ...assets, ...prerendered]
+		.filter((file) => file.path !== '_headers')
+		.map((file) => toUrl(file.path));
 	event.waitUntil(
 		caches
 			.open(CACHE)

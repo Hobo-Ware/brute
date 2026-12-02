@@ -4,7 +4,8 @@ A fun, colorful gym tracker. Plan your week, build routines as cards, snap
 exercises into supersets, press a very satisfying DONE button, and see what to
 lift next time.
 
-> **Status:** v1 is live at [brute.hoboware.dev](https://brute.hoboware.dev).
+> **Status:** v1 is live. The app is at [brute.hoboware.dev/app](https://brute.hoboware.dev/app/)
+> and the presentation site, built from `site/`, is on the front page.
 > The spec is in [docs/SPEC.md](docs/SPEC.md).
 
 ## What it does

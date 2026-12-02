@@ -2,6 +2,7 @@ import type { Auth } from './auth.ts';
 
 export interface Bindings {
 	DB: D1Database;
+	ASSETS: Fetcher;
 	AUTH_URL: string;
 	BETTER_AUTH_SECRET: string;
 	SIGNUP_LIMIT: RateLimit;
