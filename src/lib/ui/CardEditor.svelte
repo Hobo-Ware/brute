@@ -54,6 +54,7 @@
 	{#if card}
 		<div class="editor">
 			{#if card.openSlot}
+				{@const openSlot = card.openSlot}
 				<label class="field">
 					<span>{t('editor.label')}</span>
 					<input class="input" maxlength="40" bind:value={card.openSlot.label} {onchange} />
@@ -67,7 +68,7 @@
 								class="chip"
 								aria-pressed={card.openSlot.muscle === m.id}
 								onclick={() => {
-									card.openSlot!.muscle = m.id;
+									openSlot.muscle = m.id;
 									onchange();
 								}}
 							>
@@ -180,6 +181,7 @@
 			</section>
 
 			{#if card.target}
+				{@const target = card.target}
 				<section class="group">
 					<span class="eyebrow">{t('editor.sides')}</span>
 					<div class="segmented" role="group" aria-label={t('editor.sides')}>
@@ -188,7 +190,7 @@
 								type="button"
 								aria-pressed={card.target.sideMode === side}
 								onclick={() => {
-									card.target!.sideMode = side;
+									target.sideMode = side;
 									if (card.alternative) card.alternative.sideMode = side;
 									onchange();
 								}}
