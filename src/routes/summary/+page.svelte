@@ -28,6 +28,11 @@
 		})
 	);
 	const volume = $derived(session ? tonnesParts(volumeG(session, lookup)) : ['', '']);
+	const elapsedMs = $derived(
+		session
+			? Date.parse(session.finishedAt ?? session.startedAt) - Date.parse(session.startedAt)
+			: 0
+	);
 	const canKeepOrder = $derived(!!session && !!routine && orderChanged(session, routine));
 
 	onMount(() => {
@@ -58,7 +63,7 @@
 		<dl class="stats">
 			<div>
 				<dt>{t('stat.time')}</dt>
-				<dd>{duration(Date.parse(session.finishedAt!) - Date.parse(session.startedAt))}</dd>
+				<dd>{duration(elapsedMs)}</dd>
 			</div>
 			<div>
 				<dt>{t('stat.sets')}</dt>

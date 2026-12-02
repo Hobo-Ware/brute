@@ -34,6 +34,7 @@ export function setsFor(
 ): { sets: SetLog[]; goal: number | null } {
 	const goal = suggestion?.goalReps ?? target.repMin;
 	const last = suggestion?.last?.sets ?? [];
+	const lastSideMode = suggestion?.last?.target.sideMode;
 	const split = isSplit(target.sideMode);
 	const sets = target.sets.map((planned, i) => {
 		const weightG = suggestion ? (suggestion.weightsG[i] ?? planned.weightG) : planned.weightG;
@@ -46,7 +47,7 @@ export function setsFor(
 		}
 		const reps =
 			mode === 'bodyweight_max'
-				? ((prev ? setScore(prev, suggestion!.last!.target.sideMode) : null) ?? target.repMin)
+				? ((prev && lastSideMode ? setScore(prev, lastSideMode) : null) ?? target.repMin)
 				: goal;
 		return emptySetLog({
 			weightG,

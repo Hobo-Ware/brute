@@ -112,7 +112,9 @@
 	});
 
 	function logAt(ref: LogRef) {
-		return session!.blocks[ref.block].logs[ref.log];
+		const log = session?.blocks[ref.block].logs[ref.log];
+		if (!log) throw new Error('No active session');
+		return log;
 	}
 
 	function onToggle(ref: LogRef, set: number) {
