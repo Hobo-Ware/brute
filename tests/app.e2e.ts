@@ -32,7 +32,7 @@ test('export, clear all data, import, and get the same data back', async ({ page
 	expect(download.suggestedFilename()).toMatch(/^brute-backup-\d{4}-\d{2}-\d{2}\.json$/);
 	const exported = await readFile(await download.path(), 'utf8');
 	const before = withoutStamp(exported);
-	expect(before).toMatchObject({ app: 'brute', version: 1 });
+	expect(before).toMatchObject({ app: 'brute', version: 2 });
 
 	await menu.getByRole('button', { name: 'Clear all data' }).click();
 	await menu.getByRole('button', { name: 'Yes, clear all' }).click();

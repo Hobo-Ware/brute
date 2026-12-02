@@ -3,8 +3,20 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { newBlock, newCard, emptySetLog } from '../model/factory.ts';
 import { LIBRARY } from '../model/library.ts';
 import type { Routine, Session } from '../model/types.ts';
+import Dexie from 'dexie';
+import { emptyDay, emptyPhaseTargets } from '../body/phases.ts';
+import type { BodyDay, Phase } from '../model/types.ts';
 import { BackupError, backupFromText, migrateBackup, parseBackup } from './backup.ts';
-import { BruteDB, clearAll, loadSnapshot, mergeIn, replaceAll, toBackup, writeMeta } from './db.ts';
+import {
+	BruteDB,
+	clearAll,
+	loadSnapshot,
+	mergeIn,
+	mergePhases,
+	replaceAll,
+	toBackup,
+	writeMeta
+} from './db.ts';
 
 let n = 0;
 const dbs: BruteDB[] = [];
@@ -154,7 +166,7 @@ describe('backup validation', () => {
 	});
 
 	it('rejects a version newer than the app', () => {
-		expect(() => parseBackup({ app: 'brute', version: 2 }, known)).toThrow(/newer/);
+		expect(() => parseBackup({ app: 'brute', version: 3 }, known)).toThrow(/newer/);
 	});
 
 	it('rejects bad fields and names where they are', () => {
@@ -201,7 +213,7 @@ describe('backup validation', () => {
 
 describe('migrations', () => {
 	it('leaves a current backup as it is', () => {
-		const raw = { app: 'brute', version: 1, goalBanner: 'x' };
+		const raw = { app: 'brute', version: 2, goalBanner: 'x' };
 		expect(migrateBackup(raw)).toEqual(raw);
 	});
 
@@ -216,5 +228,166 @@ describe('migrations', () => {
 
 	it('fails clearly when a step is missing', () => {
 		expect(() => migrateBackup({ app: 'brute', version: 1 }, {}, 2)).toThrow(/no migration/);
+	});
+});
+
+function day(date: string, patch: Partial<BodyDay> = {}): BodyDay {
+	return { ...emptyDay(date), ...patch };
+}
+
+const bodyLog: BodyDay[] = [
+	day('2026-02-01', { weightG: 70_400, kcal: 2100, waistMm: 760 }),
+	day('2026-02-02', { kcal: 1950 }),
+	day('2026-02-03', { weightG: 70_100 })
+];
+const phases: Phase[] = [
+	{ id: 'p1', kind: 'deficit', startDate: '2026-02-01', endDate: '2026-02-02' },
+	{ id: 'p2', kind: 'maintenance', startDate: '2026-02-03', endDate: null }
+];
+const targets = { ...emptyPhaseTargets(), deficit: 1800, maintenance: 2100 };
+
+describe('body diary storage', () => {
+	it('opens a database made before the Me tab with its data intact', async () => {
+		const name = `legacy-${n++}`;
+		const old = new Dexie(name);
+		old.version(1).stores({
+			exercises: 'id',
+			routines: 'id',
+			sessions: 'id, date, startedAt',
+			meta: 'key'
+		});
+		const routine = sampleRoutine('Old');
+		await old.table('routines').put(routine);
+		await old.table('sessions').put(sampleSession(routine));
+		await old.table('meta').put({ key: 'goalBanner', value: 'Old focus' });
+		old.close();
+
+		const db = new BruteDB(name);
+		dbs.push(db);
+		const snap = await loadSnapshot(db);
+		expect(snap.routines).toEqual([routine]);
+		expect(snap.sessions).toHaveLength(1);
+		expect(snap.goalBanner).toBe('Old focus');
+		expect(snap.bodyLog).toEqual([]);
+		expect(snap.phases).toEqual([]);
+		expect(snap.phaseTargets).toEqual(emptyPhaseTargets());
+		await db.bodyLog.put(day('2026-02-01', { kcal: 2000 }));
+		expect((await loadSnapshot(db)).bodyLog).toHaveLength(1);
+	});
+
+	it('export, clear all data, import gives the diary back', async () => {
+		const db = freshDb();
+		await replaceAll(db, {
+			...toBackup(await loadSnapshot(db), ''),
+			bodyLog,
+			phases,
+			phaseTargets: targets
+		});
+		const before = await loadSnapshot(db);
+		const text = JSON.stringify(toBackup(before, '2026-03-03T00:00:00.000Z'));
+		expect(JSON.parse(text)).toMatchObject({ version: 2, bodyLog, phases, phaseTargets: targets });
+
+		await clearAll(db);
+		const cleared = await loadSnapshot(db);
+		expect(cleared.bodyLog).toEqual([]);
+		expect(cleared.phases).toEqual([]);
+
+		await replaceAll(db, backupFromText(text, known));
+		const after = await loadSnapshot(db);
+		expect(after.bodyLog).toEqual(before.bodyLog);
+		expect(after.phases).toEqual(before.phases);
+		expect(after.phaseTargets).toEqual(targets);
+	});
+
+	it('still imports a backup file made before the Me tab', async () => {
+		const old = {
+			app: 'brute',
+			version: 1,
+			exportedAt: '2026-01-01T00:00:00.000Z',
+			goalBanner: 'Older file',
+			exercises: [],
+			routines: [sampleRoutine('From file')],
+			schedule: { usual: {}, overrides: {} },
+			sessions: []
+		};
+		const backup = backupFromText(JSON.stringify(old), known);
+		expect(backup.version).toBe(2);
+		expect(backup.bodyLog).toEqual([]);
+		expect(backup.phases).toEqual([]);
+		expect(backup.phaseTargets).toEqual(emptyPhaseTargets());
+		const db = freshDb();
+		await replaceAll(db, backup);
+		expect((await loadSnapshot(db)).routines.map((r) => r.name)).toEqual(['From file']);
+	});
+
+	it('merge adds missing days and phases and keeps what is here', async () => {
+		const db = freshDb();
+		const mine = [day('2026-02-01', { kcal: 1700 })];
+		const myPhases: Phase[] = [
+			{ id: 'mine', kind: 'gain', startDate: '2026-01-15', endDate: null }
+		];
+		await replaceAll(db, {
+			...toBackup(await loadSnapshot(db), ''),
+			bodyLog: mine,
+			phases: myPhases,
+			phaseTargets: { ...emptyPhaseTargets(), gain: 2600 }
+		});
+		await mergeIn(db, {
+			...toBackup(await loadSnapshot(freshDb()), ''),
+			bodyLog,
+			phases,
+			phaseTargets: { ...targets, gain: 3000 }
+		});
+		const snap = await loadSnapshot(db);
+		expect(snap.bodyLog.map((d) => [d.date, d.kcal])).toEqual([
+			['2026-02-01', 1700],
+			['2026-02-02', 1950],
+			['2026-02-03', null]
+		]);
+		expect(snap.phases.map((p) => p.id).sort()).toEqual(['mine', 'p1', 'p2']);
+		expect(snap.phases.filter((p) => p.endDate === null)).toHaveLength(1);
+		expect(snap.phaseTargets).toMatchObject({ gain: 2600, deficit: 1800, maintenance: 2100 });
+	});
+
+	it('closes an incoming current phase when one is already running here', () => {
+		const local: Phase[] = [{ id: 'a', kind: 'gain', startDate: '2026-02-10', endDate: null }];
+		const incoming: Phase[] = [
+			{ id: 'b', kind: 'deficit', startDate: '2026-02-01', endDate: null },
+			{ id: 'c', kind: 'recovery', startDate: '2026-02-12', endDate: null }
+		];
+		const merged = mergePhases(local, incoming);
+		expect(merged.find((p) => p.id === 'b')?.endDate).toBe('2026-02-09');
+		expect(merged.find((p) => p.id === 'c')?.endDate).toBe('2026-02-12');
+	});
+
+	it('rejects repeated days, backwards phases and two current phases', () => {
+		const base = { app: 'brute', version: 2, exercises: [], routines: [] };
+		expect(() => parseBackup({ ...base, bodyLog: [bodyLog[0], bodyLog[0]] }, known)).toThrow(
+			/repeated date/
+		);
+		expect(() =>
+			parseBackup(
+				{
+					...base,
+					phases: [{ id: 'x', kind: 'gain', startDate: '2026-02-05', endDate: '2026-02-01' }]
+				},
+				known
+			)
+		).toThrow(/endDate/);
+		expect(() =>
+			parseBackup(
+				{
+					...base,
+					phases: [
+						{ id: 'x', kind: 'gain', startDate: '2026-02-01', endDate: null },
+						{ id: 'y', kind: 'deficit', startDate: '2026-02-05', endDate: null }
+					]
+				},
+				known
+			)
+		).toThrow(/more than one current phase/);
+		expect(() =>
+			parseBackup({ ...base, bodyLog: [{ date: '2026-02-01', weightG: 70.5 }] }, known)
+		).toThrow(/weightG/);
 	});
 });
