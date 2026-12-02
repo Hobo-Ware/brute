@@ -107,6 +107,10 @@ class AppState {
 		return this.#writes;
 	}
 
+	#saveMeta(key: string, value: unknown): void {
+		void this.#queue(() => writeMeta(this.db, key, value));
+	}
+
 	flush(): Promise<unknown> {
 		return this.#writes;
 	}
@@ -172,9 +176,7 @@ class AppState {
 		const copy = $state.snapshot<Routine>(source);
 		copy.id = uid();
 		copy.name = `${source.name} copy`;
-		copy.blocks = copy.blocks.map((b) => ({
-			...newBlock(b.cards.map((c) => ({ ...c, id: uid() })))
-		}));
+		copy.blocks = copy.blocks.map((b) => newBlock(b.cards.map((c) => ({ ...c, id: uid() }))));
 		this.routines.push(copy);
 		this.saveRoutine(copy);
 		this.#saveOrder();
@@ -182,24 +184,26 @@ class AppState {
 	}
 
 	#saveOrder(): void {
-		const order = this.routines.map((r) => r.id);
-		void this.#queue(() => writeMeta(this.db, 'routineOrder', order));
+		this.#saveMeta(
+			'routineOrder',
+			this.routines.map((r) => r.id)
+		);
 	}
 
 	saveSchedule(): void {
 		const plain = $state.snapshot<Schedule>(this.schedule);
-		void this.#queue(() => writeMeta(this.db, 'schedule', plain));
+		this.#saveMeta('schedule', plain);
 	}
 
 	setGoalBanner(text: string): void {
 		this.goalBanner = text;
-		void this.#queue(() => writeMeta(this.db, 'goalBanner', text));
+		this.#saveMeta('goalBanner', text);
 	}
 
 	saveSettings(patch: Partial<Settings>): void {
 		Object.assign(this.settings, patch);
 		const plain = $state.snapshot<Settings>(this.settings);
-		void this.#queue(() => writeMeta(this.db, 'settings', plain));
+		this.#saveMeta('settings', plain);
 	}
 
 	saveBody(date: string, patch: Partial<Omit<BodyDay, 'date'>>): void {
@@ -218,7 +222,7 @@ class AppState {
 	setPhaseTarget(kind: PhaseKind, kcal: number | null): void {
 		this.phaseTargets[kind] = kcal;
 		const plain = $state.snapshot<PhaseTargets>(this.phaseTargets);
-		void this.#queue(() => writeMeta(this.db, 'phaseTargets', plain));
+		this.#saveMeta('phaseTargets', plain);
 	}
 
 	choosePhase(kind: PhaseKind, today: string): void {
