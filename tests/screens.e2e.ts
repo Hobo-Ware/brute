@@ -1,8 +1,9 @@
-import { expect, test } from '@playwright/test';
-import { demoBackup, importBackup } from './fixtures.ts';
+import { expect, test, type Page } from '@playwright/test';
+import { demoBackup, importBackup, withDiary } from './fixtures.ts';
 import { open } from './helpers.ts';
 import { cloudMenuStates } from './cloudMenu.ts';
 import { check, trackLayoutShift } from './layout.ts';
+import { meScreens } from './meScreens.ts';
 
 for (const width of [360, 430]) {
 	test.describe(`at ${width}px`, () => {
@@ -32,7 +33,10 @@ for (const width of [360, 430]) {
 			page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 			await trackLayoutShift(page);
 
-			await importBackup(page, demoBackup());
+			await open(page, '/me');
+			await check(page, 'me-empty', width);
+
+			await importBackup(page, withDiary(demoBackup()));
 			await open(page, '/');
 			await page.getByRole('button', { name: 'Pick a routine' }).click();
 			await page
@@ -48,6 +52,13 @@ for (const width of [360, 430]) {
 				.getByRole('dialog', { name: 'Menu' })
 				.getByRole('button', { name: 'Close' })
 				.click();
+
+			await meScreens(page, width, {
+				changePhase: 'Change phase',
+				addMeasurements: '+ Add measurements',
+				closeButton: 'Close',
+				cutCard: /^Open Calorie deficit/
+			});
 
 			await open(page, '/routines');
 			await check(page, 'routines', width);
@@ -112,8 +123,12 @@ for (const width of [360, 430]) {
 
 test('tab pages do not scroll into blank space when the content fits', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 640 });
-	await importBackup(page, demoBackup());
-	await open(page, '/');
+	await importBackup(page, withDiary(demoBackup()));
+	for (const path of ['/', '/routines', '/me']) await expectNoBlankScroll(page, path);
+});
+
+async function expectNoBlankScroll(page: Page, path: string) {
+	await open(page, path);
 	const gap = await page.evaluate(() => {
 		const bar = document.querySelector('nav .bar')!.getBoundingClientRect();
 		const shell = document.querySelector('.shell')!;
@@ -126,5 +141,5 @@ test('tab pages do not scroll into blank space when the content fits', async ({ 
 			room: bar.top - last
 		};
 	});
-	expect(gap.room > 0 ? gap.overflow : 0).toBeLessThanOrEqual(0);
-});
+	expect(gap.room > 0 ? gap.overflow : 0, path).toBeLessThanOrEqual(0);
+}

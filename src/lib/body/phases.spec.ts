@@ -7,6 +7,7 @@ import {
 	lastMeasuredDate,
 	latestValue,
 	lengthOf,
+	phaseOn,
 	phaseColor,
 	phaseRows,
 	rowsBeforePhases,
@@ -102,6 +103,20 @@ describe('which days belong to a phase', () => {
 
 	it('skips rows with nothing in them', () => {
 		expect(phaseRows([day('2026-03-04')], phases[0])).toEqual([]);
+	});
+});
+
+describe('phase on a day', () => {
+	const phases: Phase[] = [
+		{ id: 'a', kind: 'deficit', startDate: '2026-03-03', endDate: '2026-03-05' },
+		{ id: 'b', kind: 'maintenance', startDate: '2026-03-06', endDate: null }
+	];
+
+	it('finds the phase whose range holds the day', () => {
+		expect(phaseOn(phases, '2026-03-05')?.id).toBe('a');
+		expect(phaseOn(phases, '2026-03-06')?.id).toBe('b');
+		expect(phaseOn(phases, '2026-09-01')?.id).toBe('b');
+		expect(phaseOn(phases, '2026-03-02')).toBeNull();
 	});
 });
 

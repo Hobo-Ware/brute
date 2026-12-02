@@ -19,3 +19,12 @@ export function shortDate(day: string): string {
 		month: 'short'
 	});
 }
+
+export function dayMonthYear(day: string): string {
+	const [y, m, d] = day.split('-').map(Number);
+	return new Date(y, m - 1, d).toLocaleDateString(locale(), {
+		day: 'numeric',
+		month: 'short',
+		year: 'numeric'
+	});
+}
