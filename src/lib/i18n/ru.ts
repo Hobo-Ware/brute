@@ -523,5 +523,15 @@ export const ru: Record<Key, Message> = {
 		many: '{count} дней с записью',
 		other: '{count} дня с записью'
 	},
-	'routines.phase': 'Текущая фаза: {name}'
+	'routines.phase': 'Текущая фаза: {name}',
+	'install.title': 'Установить BRUTE',
+	'install.hint': 'Открывается на весь экран и работает без интернета.',
+	'install.button': 'Установить',
+	'install.notNow': 'Не сейчас',
+	'install.menu': 'Приложение',
+	'install.menuButton': 'Установить на телефон',
+	'install.step1': 'Нажмите «Поделиться» в панели браузера.',
+	'install.step2': 'Выберите «На экран «Домой»».',
+	'install.step3': 'Нажмите «Добавить».',
+	'install.gotIt': 'Понятно'
 };
