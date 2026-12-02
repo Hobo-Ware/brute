@@ -1,9 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { demoBackup } from './fixtures.ts';
+import { demoBackup, withDiary } from './fixtures.ts';
 import { open } from './helpers.ts';
 import { cloudMenuStates } from './cloudMenu.ts';
 import { check, trackLayoutShift } from './layout.ts';
+import { meScreens } from './meScreens.ts';
 
 test.use({ locale: 'ru-RU' });
 
@@ -13,7 +14,7 @@ async function importDemo(page: Page): Promise<void> {
 	await page.getByLabel('Файл копии').setInputFiles({
 		name: 'demo-backup.json',
 		mimeType: 'application/json',
-		buffer: Buffer.from(JSON.stringify(demoBackup()))
+		buffer: Buffer.from(JSON.stringify(withDiary(demoBackup())))
 	});
 	await page.getByRole('button', { name: 'Слить' }).click();
 	await expect(page.getByText('Копия добавлена к данным.')).toBeVisible();
@@ -188,6 +189,18 @@ for (const width of [360, 430]) {
 				.getByRole('dialog', { name: 'Меню' })
 				.getByRole('button', { name: 'Закрыть' })
 				.click();
+
+			await meScreens(
+				page,
+				width,
+				{
+					changePhase: 'Сменить фазу',
+					addMeasurements: '+ Добавить замеры',
+					closeButton: 'Закрыть',
+					cutCard: /^Открыть: Дефицит калорий/
+				},
+				'ru-'
+			);
 
 			await open(page, '/routines');
 			await shot('routines');

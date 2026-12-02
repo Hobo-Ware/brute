@@ -146,3 +146,54 @@ export async function startRoutine(page: Page, name: string): Promise<void> {
 	await page.getByRole('dialog', { name: 'Start a workout' }).getByRole('button', { name }).click();
 	await expect(page).toHaveURL(/\/workout$/);
 }
+
+export function dayAgo(n: number): string {
+	const d = new Date();
+	const date = new Date(d.getFullYear(), d.getMonth(), d.getDate() - n);
+	const pad = (v: number) => String(v).padStart(2, '0');
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function bodyDay(date: string, patch: Record<string, number>) {
+	return {
+		date,
+		weightG: null,
+		kcal: null,
+		waistMm: null,
+		hipsMm: null,
+		chestMm: null,
+		thighMm: null,
+		armMm: null,
+		...patch
+	};
+}
+
+export function diaryData() {
+	const bodyLog = [];
+	for (let ago = 56; ago >= 1; ago--) {
+		if (ago % 5 === 0) continue;
+		const deficit = ago >= 29;
+		const kcal = (deficit ? 1800 : 2100) + ((ago * 37) % 7) * 30 - 90;
+		const weightG = deficit
+			? 72_000 - (56 - ago) * 60 + ((ago * 13) % 5) * 40
+			: 70_300 + ((ago * 11) % 5) * 60;
+		const row: Record<string, number> = { kcal };
+		if (ago % 2 === 0) row.weightG = weightG;
+		if (ago === 56) Object.assign(row, { waistMm: 800, hipsMm: 1020, chestMm: 930 });
+		if (ago === 28) Object.assign(row, { waistMm: 770, hipsMm: 1010, thighMm: 580 });
+		if (ago === 7) Object.assign(row, { waistMm: 765, hipsMm: 1005 });
+		bodyLog.push(bodyDay(dayAgo(ago), row));
+	}
+	return {
+		bodyLog,
+		phases: [
+			{ id: 'phase-cut', kind: 'deficit', startDate: dayAgo(56), endDate: dayAgo(29) },
+			{ id: 'phase-keep', kind: 'maintenance', startDate: dayAgo(28), endDate: null }
+		],
+		phaseTargets: { deficit: 1800, gain: null, recomp: null, maintenance: 2100, recovery: null }
+	};
+}
+
+export function withDiary(backup: ReturnType<typeof demoBackup>) {
+	return { ...backup, version: 2, ...diaryData() };
+}

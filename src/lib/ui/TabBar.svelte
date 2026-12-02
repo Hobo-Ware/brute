@@ -5,7 +5,8 @@
 
 	const tabs = [
 		{ href: resolve('/'), label: 'tab.week', icon: 'week' },
-		{ href: resolve('/routines'), label: 'tab.routines', icon: 'routines' }
+		{ href: resolve('/routines'), label: 'tab.routines', icon: 'routines' },
+		{ href: resolve('/me'), label: 'tab.me', icon: 'me' }
 	] as const;
 </script>
 
@@ -18,9 +19,12 @@
 					{#if tab.icon === 'week'}
 						<rect x="3" y="5" width="18" height="16" rx="4" />
 						<path d="M3 10h18M8 3v4M16 3v4" />
-					{:else}
+					{:else if tab.icon === 'routines'}
 						<rect x="4" y="3" width="16" height="7" rx="3" />
 						<rect x="4" y="14" width="16" height="7" rx="3" />
+					{:else}
+						<circle cx="12" cy="8" r="4" />
+						<path d="M4.5 21c0-4.2 3.4-7 7.5-7s7.5 2.8 7.5 7" />
 					{/if}
 				</svg>
 				<span>{t(tab.label)}</span>
@@ -50,7 +54,7 @@
 
 	.bar {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 4px;
 		height: 100%;
 		padding: 4px;
@@ -63,13 +67,16 @@
 
 	.tab {
 		display: flex;
+		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 8px;
+		gap: 2px;
+		min-width: 0;
 		border-radius: 999px;
 		border: 2px solid transparent;
 		font-weight: 750;
-		font-size: 15px;
+		font-size: 13px;
+		line-height: 1.1;
 		color: var(--ink-soft);
 		text-decoration: none;
 		transition:
@@ -91,8 +98,8 @@
 	}
 
 	svg {
-		width: 22px;
-		height: 22px;
+		width: 24px;
+		height: 24px;
 		fill: none;
 		stroke: currentColor;
 		stroke-width: 2.2;
