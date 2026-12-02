@@ -52,6 +52,12 @@ export function entryFromLog(session: Session, log: CardLog): HistoryEntry | nul
 	};
 }
 
+function append<T>(map: Map<string, T[]>, key: string, item: T): void {
+	const list = map.get(key) ?? [];
+	list.push(item);
+	map.set(key, list);
+}
+
 export function buildHistory(
 	sessions: Session[],
 	lookup: ExerciseLookup,
@@ -67,9 +73,7 @@ export function buildHistory(
 				const key = keyFor(log.card, target, lookup);
 				const entry = entryFromLog(session, log);
 				if (!key || !entry) continue;
-				const list = byKey.get(key) ?? [];
-				list.push(entry);
-				byKey.set(key, list);
+				append(byKey, key, entry);
 			}
 		}
 	}
@@ -83,9 +87,10 @@ export function buildEdits(routines: Routine[], lookup: ExerciseLookup): Map<str
 		if (!target.sets.some((s) => s.weightG !== null)) return;
 		const key = keyFor(card, target, lookup);
 		if (!key) return;
-		const list = byKey.get(key) ?? [];
-		list.push({ at: target.weightEditedAt, weightsG: target.sets.map((s) => s.weightG) });
-		byKey.set(key, list);
+		append(byKey, key, {
+			at: target.weightEditedAt,
+			weightsG: target.sets.map((s) => s.weightG)
+		});
 	};
 	for (const routine of routines) {
 		for (const block of routine.blocks) {
