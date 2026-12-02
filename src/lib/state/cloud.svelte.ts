@@ -21,6 +21,8 @@ export class CloudError extends Error {
 	}
 }
 
+const failureOf = (e: unknown): CloudFailure => (e instanceof CloudError ? e.failure : 'failed');
+
 interface CloudRow {
 	enabled: boolean;
 	encrypted: boolean;
@@ -95,7 +97,7 @@ class CloudState {
 		if (!this.enabled) return;
 		this.#sync(false).then(
 			() => (this.error = null),
-			(e: unknown) => (this.error = e instanceof CloudError ? e.failure : 'failed')
+			(e: unknown) => (this.error = failureOf(e))
 		);
 	}, UPLOAD_WAIT_MS);
 
@@ -127,7 +129,7 @@ class CloudState {
 		try {
 			return await task();
 		} catch (e) {
-			this.error = e instanceof CloudError ? e.failure : 'failed';
+			this.error = failureOf(e);
 			return null;
 		} finally {
 			this.busy = null;
