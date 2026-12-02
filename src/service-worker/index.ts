@@ -8,7 +8,12 @@ const toUrl = (path: string) => new URL(path, scope()).href;
 
 self.addEventListener('install', (event) => {
 	const files = [...immutable, ...assets, ...prerendered].map((file) => toUrl(file.path));
-	event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([...new Set(files)])));
+	event.waitUntil(
+		caches
+			.open(CACHE)
+			.then((cache) => cache.addAll([...new Set(files)]))
+			.then(() => self.skipWaiting())
+	);
 });
 
 self.addEventListener('activate', (event) => {
@@ -20,10 +25,6 @@ self.addEventListener('activate', (event) => {
 			await self.clients.claim();
 		})()
 	);
-});
-
-self.addEventListener('message', (event) => {
-	if (event.data === 'skip-waiting') void self.skipWaiting();
 });
 
 async function respond(request: Request): Promise<Response> {
