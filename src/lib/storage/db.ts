@@ -1,10 +1,20 @@
 import Dexie, { type EntityTable } from 'dexie';
+import { currentPhase, emptyPhaseTargets, previousDay } from '../body/phases.ts';
 import { LIBRARY } from '../model/library.ts';
-import type { Backup, Exercise, Routine, Schedule, Session } from '../model/types.ts';
+import type {
+	Backup,
+	BodyDay,
+	Exercise,
+	Phase,
+	PhaseTargets,
+	Routine,
+	Schedule,
+	Session
+} from '../model/types.ts';
 import { BACKUP_VERSION } from './backup.ts';
 import type { Lang } from '../i18n/index.svelte.ts';
 
-export const DATA_VERSION = 1;
+export const DATA_VERSION = 2;
 
 export interface Settings {
 	soundOn: boolean;
@@ -34,6 +44,9 @@ export interface Snapshot {
 	schedule: Schedule;
 	goalBanner: string;
 	settings: Settings;
+	bodyLog: BodyDay[];
+	phases: Phase[];
+	phaseTargets: PhaseTargets;
 }
 
 export class BruteDB extends Dexie {
@@ -41,14 +54,20 @@ export class BruteDB extends Dexie {
 	routines!: EntityTable<Routine, 'id'>;
 	sessions!: EntityTable<Session, 'id'>;
 	meta!: EntityTable<MetaRow, 'key'>;
+	bodyLog!: EntityTable<BodyDay, 'date'>;
+	phases!: EntityTable<Phase, 'id'>;
 
 	constructor(name = 'brute') {
 		super(name);
-		this.version(DATA_VERSION).stores({
+		this.version(1).stores({
 			exercises: 'id',
 			routines: 'id',
 			sessions: 'id, date, startedAt',
 			meta: 'key'
+		});
+		this.version(DATA_VERSION).stores({
+			bodyLog: 'date',
+			phases: 'id, startDate'
 		});
 	}
 }
@@ -78,14 +97,28 @@ function orderRoutines(routines: Routine[], order: string[]): Routine[] {
 
 export async function loadSnapshot(db: BruteDB): Promise<Snapshot> {
 	await seedLibrary(db);
-	const [exercises, routines, sessions, schedule, goalBanner, settings, order] = await Promise.all([
+	const [
+		exercises,
+		routines,
+		sessions,
+		schedule,
+		goalBanner,
+		settings,
+		order,
+		bodyLog,
+		phases,
+		phaseTargets
+	] = await Promise.all([
 		db.exercises.toArray(),
 		db.routines.toArray(),
 		db.sessions.orderBy('startedAt').toArray(),
 		readMeta<Schedule>(db, 'schedule', { usual: {}, overrides: {} }),
 		readMeta(db, 'goalBanner', ''),
 		readMeta<Settings>(db, 'settings', DEFAULT_SETTINGS),
-		readMeta<string[]>(db, 'routineOrder', [])
+		readMeta<string[]>(db, 'routineOrder', []),
+		db.bodyLog.orderBy('date').toArray(),
+		db.phases.orderBy('startDate').toArray(),
+		readMeta<PhaseTargets>(db, 'phaseTargets', emptyPhaseTargets())
 	]);
 	return {
 		exercises,
@@ -93,7 +126,10 @@ export async function loadSnapshot(db: BruteDB): Promise<Snapshot> {
 		sessions,
 		schedule,
 		goalBanner,
-		settings: { ...DEFAULT_SETTINGS, ...settings }
+		settings: { ...DEFAULT_SETTINGS, ...settings },
+		bodyLog,
+		phases,
+		phaseTargets: { ...emptyPhaseTargets(), ...phaseTargets }
 	};
 }
 
@@ -106,16 +142,37 @@ export function toBackup(s: Snapshot, exportedAt: string): Backup {
 		exercises: s.exercises,
 		routines: s.routines,
 		schedule: s.schedule,
-		sessions: s.sessions
+		sessions: s.sessions,
+		bodyLog: s.bodyLog,
+		phases: s.phases,
+		phaseTargets: s.phaseTargets
 	};
 }
 
+const ALL_TABLES = (db: BruteDB) => [
+	db.exercises,
+	db.routines,
+	db.sessions,
+	db.meta,
+	db.bodyLog,
+	db.phases
+];
+
 export async function replaceAll(db: BruteDB, backup: Backup): Promise<void> {
-	await db.transaction('rw', [db.exercises, db.routines, db.sessions, db.meta], async () => {
-		await Promise.all([db.exercises.clear(), db.routines.clear(), db.sessions.clear()]);
+	await db.transaction('rw', ALL_TABLES(db), async () => {
+		await Promise.all([
+			db.exercises.clear(),
+			db.routines.clear(),
+			db.sessions.clear(),
+			db.bodyLog.clear(),
+			db.phases.clear()
+		]);
 		await db.exercises.bulkPut(backup.exercises);
 		await db.routines.bulkPut(backup.routines);
 		await db.sessions.bulkPut(backup.sessions);
+		await db.bodyLog.bulkPut(backup.bodyLog);
+		await db.phases.bulkPut(backup.phases);
+		await writeMeta(db, 'phaseTargets', backup.phaseTargets);
 		await writeMeta(db, 'schedule', backup.schedule);
 		await writeMeta(db, 'goalBanner', backup.goalBanner);
 		await writeMeta(
@@ -135,9 +192,30 @@ export function mergeSchedule(local: Schedule, incoming: Schedule): Schedule {
 	return { usual, overrides };
 }
 
+export function mergePhases(local: Phase[], incoming: Phase[]): Phase[] {
+	const have = new Set(local.map((p) => p.id));
+	const open = currentPhase(local);
+	const fresh = incoming
+		.filter((p) => !have.has(p.id))
+		.map((p) => {
+			if (p.endDate !== null || !open) return p;
+			const end = previousDay(open.startDate);
+			return { ...p, endDate: end >= p.startDate ? end : p.startDate };
+		});
+	return [...local, ...fresh];
+}
+
+export function mergeTargets(local: PhaseTargets, incoming: PhaseTargets): PhaseTargets {
+	const out = { ...incoming };
+	for (const kind of Object.keys(local) as (keyof PhaseTargets)[]) {
+		if (local[kind] !== null) out[kind] = local[kind];
+	}
+	return out;
+}
+
 export async function mergeIn(db: BruteDB, backup: Backup): Promise<{ added: number }> {
 	let added = 0;
-	await db.transaction('rw', [db.exercises, db.routines, db.sessions, db.meta], async () => {
+	await db.transaction('rw', ALL_TABLES(db), async () => {
 		for (const table of ['exercises', 'routines', 'sessions'] as const) {
 			const t = db[table] as EntityTable<{ id: string }, 'id'>;
 			const have = new Set(await t.toCollection().primaryKeys());
@@ -145,6 +223,15 @@ export async function mergeIn(db: BruteDB, backup: Backup): Promise<{ added: num
 			added += fresh.length;
 			await t.bulkPut(fresh);
 		}
+		const haveDays = new Set(await db.bodyLog.toCollection().primaryKeys());
+		await db.bodyLog.bulkPut(backup.bodyLog.filter((d) => !haveDays.has(d.date)));
+		await db.phases.bulkPut(mergePhases(await db.phases.toArray(), backup.phases));
+		const targets = await readMeta<PhaseTargets>(db, 'phaseTargets', emptyPhaseTargets());
+		await writeMeta(
+			db,
+			'phaseTargets',
+			mergeTargets({ ...emptyPhaseTargets(), ...targets }, backup.phaseTargets)
+		);
 		const schedule = await readMeta<Schedule>(db, 'schedule', { usual: {}, overrides: {} });
 		await writeMeta(db, 'schedule', mergeSchedule(schedule, backup.schedule));
 		const banner = await readMeta(db, 'goalBanner', '');
@@ -160,12 +247,14 @@ export async function mergeIn(db: BruteDB, backup: Backup): Promise<{ added: num
 }
 
 export async function clearAll(db: BruteDB): Promise<void> {
-	await db.transaction('rw', [db.exercises, db.routines, db.sessions, db.meta], async () => {
+	await db.transaction('rw', ALL_TABLES(db), async () => {
 		await Promise.all([
 			db.exercises.clear(),
 			db.routines.clear(),
 			db.sessions.clear(),
-			db.meta.clear()
+			db.meta.clear(),
+			db.bodyLog.clear(),
+			db.phases.clear()
 		]);
 	});
 	await seedLibrary(db);

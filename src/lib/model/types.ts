@@ -122,15 +122,40 @@ export interface Session {
 	restEndsAt: string | null;
 }
 
+export type PhaseKind = 'deficit' | 'gain' | 'recomp' | 'maintenance' | 'recovery';
+
+export interface Phase {
+	id: string;
+	kind: PhaseKind;
+	startDate: string;
+	endDate: string | null;
+}
+
+export type PhaseTargets = Record<PhaseKind, number | null>;
+
+export interface BodyDay {
+	date: string;
+	weightG: number | null;
+	kcal: number | null;
+	waistMm: number | null;
+	hipsMm: number | null;
+	chestMm: number | null;
+	thighMm: number | null;
+	armMm: number | null;
+}
+
 export interface Backup {
 	app: 'brute';
-	version: 1;
+	version: 2;
 	exportedAt: string;
 	goalBanner: string;
 	exercises: Exercise[];
 	routines: Routine[];
 	schedule: Schedule;
 	sessions: Session[];
+	bodyLog: BodyDay[];
+	phases: Phase[];
+	phaseTargets: PhaseTargets;
 }
 
 export const MUSCLES: { id: Muscle; label: string }[] = [
