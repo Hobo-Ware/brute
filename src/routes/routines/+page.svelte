@@ -4,6 +4,8 @@
 	import { app } from '#lib/state/app.svelte.ts';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import LibrarySheet from '#lib/ui/LibrarySheet.svelte';
+	import PhasePill from '#lib/ui/PhasePill.svelte';
+	import { phaseName } from '#lib/ui/bodyText.ts';
 	import type { Routine } from '#lib/model/types.ts';
 
 	let libraryOpen = $state(false);
@@ -43,6 +45,16 @@
 <header class="top">
 	<h1>{t('routines.title')}</h1>
 </header>
+
+{#if app.currentPhase}
+	<a
+		class="phase-link"
+		href={resolve('/me')}
+		aria-label={t('routines.phase', { name: phaseName(app.currentPhase.kind) })}
+	>
+		<PhasePill kind={app.currentPhase.kind} />
+	</a>
+{/if}
 
 {#if app.goalBanner}
 	<section class="banner" class:closed={!bannerOpen}>
@@ -108,6 +120,17 @@
 		align-items: center;
 		min-height: 56px;
 		margin-bottom: 12px;
+	}
+
+	.phase-link {
+		display: flex;
+		align-items: center;
+		width: fit-content;
+		max-width: 100%;
+		min-height: 44px;
+		margin: -6px 0 6px;
+		text-decoration: none;
+		color: inherit;
 	}
 
 	.banner {
