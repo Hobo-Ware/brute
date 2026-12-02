@@ -1,4 +1,4 @@
-import { ACCENTS } from '../model/colors.ts';
+import { normalizeColor } from '../model/colors.ts';
 import type { BodyDay, Phase, PhaseKind, PhaseTargets } from '../model/types.ts';
 import { addDays, localDay, parseDay, weekStart } from '../state/dates.ts';
 
@@ -19,7 +19,7 @@ const PHASE_ACCENT: Record<PhaseKind, string> = {
 };
 
 export function phaseColor(kind: PhaseKind): string {
-	return ACCENTS.find((a) => a.id === PHASE_ACCENT[kind])!.hex;
+	return normalizeColor(PHASE_ACCENT[kind]);
 }
 
 export const MEASUREMENTS = [
