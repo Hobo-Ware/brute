@@ -6,7 +6,7 @@
 	import { resolve } from '$app/paths';
 	import TabBar from '#lib/ui/TabBar.svelte';
 	import { loadFonts } from '#lib/ui/fonts.ts';
-	import { registerServiceWorker } from '#lib/ui/sw.ts';
+	import { applyWaitingUpdate, registerServiceWorker } from '#lib/ui/sw.ts';
 	import { app } from '#lib/state/app.svelte.ts';
 	import { cloud } from '#lib/state/cloud.svelte.ts';
 	import { language, setLanguage } from '#lib/i18n/index.svelte.ts';
@@ -33,7 +33,7 @@
 			rememberScreen();
 			document.documentElement.dataset.ready = 'true';
 		});
-		registerServiceWorker();
+		registerServiceWorker(() => page.url.pathname === resolve('/workout'));
 	});
 
 	function rememberScreen() {
@@ -43,6 +43,7 @@
 
 	afterNavigate(() => {
 		if (ready) rememberScreen();
+		applyWaitingUpdate();
 	});
 
 	onNavigate((navigation) => {
