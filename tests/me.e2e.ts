@@ -21,6 +21,25 @@ async function expectValue(page: Page, label: string, value: string) {
 	await expect(stepper(page, label).locator('output')).toHaveText(value);
 }
 
+async function savedKcals(page: Page): Promise<number[]> {
+	return page.evaluate(
+		() =>
+			new Promise<number[]>((done, fail) => {
+				const request = indexedDB.open('brute');
+				request.onerror = () => fail(new Error(String(request.error)));
+				request.onsuccess = () => {
+					const db = request.result;
+					const all = db.transaction('bodyLog').objectStore('bodyLog').getAll();
+					all.onsuccess = () => {
+						done((all.result as { kcal: number | null }[]).map((d) => d.kcal ?? 0).sort());
+						db.close();
+					};
+					all.onerror = () => fail(new Error(String(all.error)));
+				};
+			})
+	);
+}
+
 function cutDiary() {
 	const kcals = [1800, 1900, 1700, 1800, 1800, 1800, 1800, 1800, 1800];
 	return {
@@ -77,6 +96,7 @@ test('pick a phase, set a target, log today and a past day, and keep it all afte
 	await bump(page, 'Calories', 2);
 	await expectValue(page, 'Weight', '60.1');
 	await expectValue(page, 'Calories', '1,900');
+	await expect.poll(() => savedKcals(page)).toEqual([1750, 1900]);
 
 	await page.reload();
 	await expect(page.locator('html[data-ready="true"]')).toHaveCount(1);
