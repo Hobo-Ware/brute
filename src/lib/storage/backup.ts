@@ -1,11 +1,15 @@
+import { PHASE_KINDS, emptyPhaseTargets } from '../body/phases.ts';
 import { normalizeColor } from '../model/colors.ts';
 import type {
 	Backup,
+	BodyDay,
 	Block,
 	Card,
 	CardLog,
 	Exercise,
 	OpenSlot,
+	Phase,
+	PhaseTargets,
 	Routine,
 	Schedule,
 	Session,
@@ -13,12 +17,14 @@ import type {
 	Target
 } from '../model/types.ts';
 
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
 export const LEGACY_APP = 'liftpop';
 
 export type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
 
-export const MIGRATIONS: Record<number, Migration> = {};
+export const MIGRATIONS: Record<number, Migration> = {
+	1: (raw) => ({ ...raw, bodyLog: [], phases: [], phaseTargets: {} })
+};
 
 export class BackupError extends Error {
 	constructor(public readonly problems: string[]) {
@@ -284,6 +290,49 @@ function readSession(r: Reader, v: unknown, p: string): Session {
 	};
 }
 
+function readDate(r: Reader, v: unknown, p: string): string {
+	const date = r.str(v, p);
+	if (!DAY.test(date)) r.fail(p, 'a date as YYYY-MM-DD');
+	return date;
+}
+
+function readBodyDay(r: Reader, v: unknown, p: string): BodyDay {
+	const o = r.obj(v, p);
+	const mm = (x: unknown, path: string) => r.intOrNull(x, path, 0, 5000);
+	return {
+		date: readDate(r, o.date, `${p}.date`),
+		weightG: r.intOrNull(o.weightG, `${p}.weightG`, 0, 1_000_000),
+		kcal: r.intOrNull(o.kcal, `${p}.kcal`, 0, 100_000),
+		waistMm: mm(o.waistMm, `${p}.waistMm`),
+		hipsMm: mm(o.hipsMm, `${p}.hipsMm`),
+		chestMm: mm(o.chestMm, `${p}.chestMm`),
+		thighMm: mm(o.thighMm, `${p}.thighMm`),
+		armMm: mm(o.armMm, `${p}.armMm`)
+	};
+}
+
+function readPhase(r: Reader, v: unknown, p: string): Phase {
+	const o = r.obj(v, p);
+	const startDate = readDate(r, o.startDate, `${p}.startDate`);
+	const endDate =
+		o.endDate === null || o.endDate === undefined ? null : readDate(r, o.endDate, `${p}.endDate`);
+	if (endDate !== null && endDate < startDate) r.fail(`${p}.endDate`, 'on or after startDate');
+	return {
+		id: r.str(o.id, `${p}.id`),
+		kind: r.oneOf(o.kind, `${p}.kind`, PHASE_KINDS),
+		startDate,
+		endDate
+	};
+}
+
+function readPhaseTargets(r: Reader, v: unknown, p: string): PhaseTargets {
+	const targets = emptyPhaseTargets();
+	if (v === undefined) return targets;
+	const o = r.obj(v, p);
+	for (const kind of PHASE_KINDS) targets[kind] = r.intOrNull(o[kind], `${p}.${kind}`, 0, 100_000);
+	return targets;
+}
+
 function duplicates(ids: string[]): string[] {
 	const seen = new Set<string>();
 	const dup = new Set<string>();
@@ -324,7 +373,7 @@ export function parseBackup(input: unknown, knownExerciseIds: Set<string> = new 
 
 	const backup: Backup = {
 		app: 'brute',
-		version: 1,
+		version: BACKUP_VERSION,
 		exportedAt: r.str(o.exportedAt, 'exportedAt', ''),
 		goalBanner: r.str(o.goalBanner, 'goalBanner', ''),
 		exercises: r
@@ -334,7 +383,12 @@ export function parseBackup(input: unknown, knownExerciseIds: Set<string> = new 
 			.arr(o.routines, 'routines', true)
 			.map((x, i) => readRoutine(r, x, `routines[${i}]`)),
 		schedule: readSchedule(r, o.schedule, 'schedule'),
-		sessions: r.arr(o.sessions, 'sessions', true).map((s, i) => readSession(r, s, `sessions[${i}]`))
+		sessions: r
+			.arr(o.sessions, 'sessions', true)
+			.map((s, i) => readSession(r, s, `sessions[${i}]`)),
+		bodyLog: r.arr(o.bodyLog, 'bodyLog', true).map((d, i) => readBodyDay(r, d, `bodyLog[${i}]`)),
+		phases: r.arr(o.phases, 'phases', true).map((x, i) => readPhase(r, x, `phases[${i}]`)),
+		phaseTargets: readPhaseTargets(r, o.phaseTargets, 'phaseTargets')
 	};
 
 	for (const [name, list] of [
@@ -346,6 +400,19 @@ export function parseBackup(input: unknown, knownExerciseIds: Set<string> = new 
 		if (dup.length)
 			r.problems.push(`${name} has ${dup.length} repeated ID${dup.length === 1 ? '' : 's'}`);
 	}
+
+	const repeatedDates = duplicates(backup.bodyLog.map((d) => d.date));
+	if (repeatedDates.length)
+		r.problems.push(
+			`bodyLog has ${repeatedDates.length} repeated date${repeatedDates.length === 1 ? '' : 's'}`
+		);
+	const repeatedPhases = duplicates(backup.phases.map((x) => x.id));
+	if (repeatedPhases.length)
+		r.problems.push(
+			`phases has ${repeatedPhases.length} repeated ID${repeatedPhases.length === 1 ? '' : 's'}`
+		);
+	if (backup.phases.filter((x) => x.endDate === null).length > 1)
+		r.problems.push('phases has more than one current phase');
 
 	if (!r.problems.length) {
 		const missing = unknownExerciseIds(backup, knownExerciseIds);

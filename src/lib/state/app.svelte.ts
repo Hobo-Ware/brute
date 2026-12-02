@@ -1,7 +1,24 @@
+import {
+	currentPhase as findCurrentPhase,
+	emptyDay,
+	emptyPhaseTargets,
+	hasData,
+	startPhase
+} from '../body/phases.ts';
 import { buildEdits, buildHistory, type ProgressContext } from '../engine/history.ts';
 import { DEFAULT_ACCENT } from '../model/colors.ts';
 import { newBlock, uid } from '../model/factory.ts';
-import type { Backup, Exercise, Routine, Schedule, Session } from '../model/types.ts';
+import type {
+	Backup,
+	BodyDay,
+	Exercise,
+	Phase,
+	PhaseKind,
+	PhaseTargets,
+	Routine,
+	Schedule,
+	Session
+} from '../model/types.ts';
 import { backupFromText } from '../storage/backup.ts';
 import {
 	DEFAULT_SETTINGS,
@@ -26,6 +43,9 @@ class AppState {
 	schedule = $state<Schedule>({ usual: {}, overrides: {} });
 	goalBanner = $state('');
 	settings = $state<Settings>({ ...DEFAULT_SETTINGS });
+	bodyLog = $state<BodyDay[]>([]);
+	phases = $state<Phase[]>([]);
+	phaseTargets = $state<PhaseTargets>(emptyPhaseTargets());
 
 	onFinish: (() => void) | null = null;
 
@@ -38,6 +58,8 @@ class AppState {
 		this.sessions.find((s) => s.id === this.settings.activeSessionId && !s.finishedAt) ?? null
 	);
 	finishedSessions = $derived(this.sessions.filter((s) => s.finishedAt));
+	bodyMap = $derived(new Map(this.bodyLog.map((d) => [d.date, d])));
+	currentPhase = $derived(findCurrentPhase(this.phases));
 
 	progress: ProgressContext = $derived.by(() => {
 		const lookup = (id: string) => this.exerciseMap.get(id);
@@ -64,6 +86,9 @@ class AppState {
 		this.schedule = snap.schedule;
 		this.goalBanner = snap.goalBanner;
 		this.settings = snap.settings;
+		this.bodyLog = snap.bodyLog;
+		this.phases = snap.phases;
+		this.phaseTargets = snap.phaseTargets;
 	}
 
 	async init(): Promise<void> {
@@ -177,6 +202,37 @@ class AppState {
 		void this.#queue(() => writeMeta(this.db, 'settings', plain));
 	}
 
+	saveBody(date: string, patch: Partial<Omit<BodyDay, 'date'>>): void {
+		const next = { ...(this.bodyMap.get(date) ?? emptyDay(date)), ...patch };
+		const rest = this.bodyLog.filter((d) => d.date !== date);
+		if (hasData(next)) {
+			this.bodyLog = [...rest, next].sort((a, b) => a.date.localeCompare(b.date));
+			const plain = $state.snapshot<BodyDay>(next);
+			void this.#queue(() => this.db.bodyLog.put(plain));
+		} else {
+			this.bodyLog = rest;
+			void this.#queue(() => this.db.bodyLog.delete(date));
+		}
+	}
+
+	setPhaseTarget(kind: PhaseKind, kcal: number | null): void {
+		this.phaseTargets[kind] = kcal;
+		const plain = $state.snapshot<PhaseTargets>(this.phaseTargets);
+		void this.#queue(() => writeMeta(this.db, 'phaseTargets', plain));
+	}
+
+	choosePhase(kind: PhaseKind, today: string): void {
+		const next = startPhase($state.snapshot<Phase[]>(this.phases), kind, today, uid());
+		this.phases = next;
+		const plain = $state.snapshot<Phase[]>(next);
+		void this.#queue(() =>
+			this.db.transaction('rw', this.db.phases, async () => {
+				await this.db.phases.clear();
+				await this.db.phases.bulkPut(plain);
+			})
+		);
+	}
+
 	startSession(routineId: string, now = new Date()): Session | null {
 		if (this.activeSession) return this.activeSession;
 		const routine = this.routineMap.get(routineId);
@@ -220,7 +276,10 @@ class AppState {
 				sessions: $state.snapshot<Session[]>(this.sessions),
 				schedule: $state.snapshot<Schedule>(this.schedule),
 				goalBanner: this.goalBanner,
-				settings: this.settings
+				settings: this.settings,
+				bodyLog: $state.snapshot<BodyDay[]>(this.bodyLog),
+				phases: $state.snapshot<Phase[]>(this.phases),
+				phaseTargets: $state.snapshot<PhaseTargets>(this.phaseTargets)
 			},
 			now.toISOString()
 		);
