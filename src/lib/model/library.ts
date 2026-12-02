@@ -143,5 +143,3 @@ export const LIBRARY: Exercise[] = [
 	ex('brisk-walk', 'Brisk Walk', 'cardio', 'bodyweight', cardio),
 	ex('kettlebell-circuit', 'Kettlebell Circuit', 'cardio', 'kettlebell', cardio)
 ];
-
-export const LIBRARY_IDS = new Set(LIBRARY.map((e) => e.id));

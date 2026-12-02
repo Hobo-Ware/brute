@@ -37,7 +37,3 @@ export function tonnesParts(grams: number): [string, string] {
 		? [formatNumber(kg / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), t('unit.t')]
 		: [formatNumber(Math.round(kg)), t('unit.kg')];
 }
-
-export function tonnes(grams: number): string {
-	return tonnesParts(grams).join(' ');
-}

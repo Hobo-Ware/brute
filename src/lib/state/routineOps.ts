@@ -126,7 +126,3 @@ export function removeCard(routine: Routine, cardId: string): void {
 export function addCards(routine: Routine, cards: Card[]): void {
 	routine.blocks.push(...cards.map((c) => newBlock([c])));
 }
-
-export function cardNames(routine: Routine, name: (card: Card) => string): string[][] {
-	return routine.blocks.map((b) => b.cards.map(name));
-}

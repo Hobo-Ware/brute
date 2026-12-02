@@ -179,15 +179,6 @@ export const EQUIPMENT_GROUPS = [
 
 export type EquipmentGroup = (typeof EQUIPMENT_GROUPS)[number]['id'];
 
-export const EQUIPMENT_LABELS: Record<Equipment, string> = {
-	barbell: 'Barbell',
-	dumbbell: 'Dumbbell',
-	kettlebell: 'Kettlebell',
-	machine: 'Machine',
-	cable: 'Cable',
-	bodyweight: 'Bodyweight'
-};
-
 export const STEPS_G = [500, 1000, 2000, 2500, 4000, 5000] as const;
 
 export const DEFAULT_STEP_G: Record<Equipment, number> = {
