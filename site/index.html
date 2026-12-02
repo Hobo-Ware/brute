@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<title>BRUTE - a fun, free gym tracker that works offline</title>
+		<meta
+			name="description"
+			content="BRUTE is a free gym tracker for your phone. Plan your week, build routines as cards, log sets in a tap, and get your next weight suggested. Works offline, no account."
+		/>
+		<link rel="canonical" href="https://brute.hoboware.dev/" />
+		<meta name="theme-color" content="#FAF8F5" />
+		<meta name="color-scheme" content="light" />
+		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="preload" href="/fonts/rubik.woff2" as="font" type="font/woff2" crossorigin />
+
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="BRUTE" />
+		<meta property="og:title" content="BRUTE - a fun, free gym tracker that works offline" />
+		<meta
+			property="og:description"
+			content="Plan your week, build routines as cards, log sets in a tap and smash a very satisfying DONE button. Free, offline, no account."
+		/>
+		<meta property="og:url" content="https://brute.hoboware.dev/" />
+		<meta property="og:image" content="https://brute.hoboware.dev/og.png" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta
+			property="og:image:alt"
+			content="BRUTE gym tracker: the This week screen and a finished set with a POW burst"
+		/>
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content="BRUTE - a fun, free gym tracker that works offline" />
+		<meta
+			name="twitter:description"
+			content="Plan your week, build routines as cards, log sets in a tap. Free, offline, no account."
+		/>
+		<meta name="twitter:image" content="https://brute.hoboware.dev/og.png" />
+
+		<script type="application/ld+json">
+			{
+				"@context": "https://schema.org",
+				"@graph": [
+					{
+						"@type": "WebApplication",
+						"name": "BRUTE",
+						"url": "https://brute.hoboware.dev/app/",
+						"description": "A fun, colorful gym tracker that works offline. Plan your week, build routines as cards, log sets and get your next weight suggested.",
+						"applicationCategory": "HealthApplication",
+						"applicationSubCategory": "Workout tracker",
+						"operatingSystem": "Android, iOS, any modern browser",
+						"browserRequirements": "Requires a modern browser. Installs to the home screen.",
+						"inLanguage": ["en", "ru"],
+						"isAccessibleForFree": true,
+						"offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+						"image": "https://brute.hoboware.dev/og.png",
+						"screenshot": "https://brute.hoboware.dev/img/week.webp",
+						"publisher": {
+							"@type": "Organization",
+							"name": "Hoboware",
+							"url": "https://hoboware.dev/"
+						}
+					},
+					{
+						"@type": "FAQPage",
+						"mainEntity": [
+							{
+								"@type": "Question",
+								"name": "Is BRUTE free?",
+								"acceptedAnswer": {
+									"@type": "Answer",
+									"text": "Yes. There are no ads, no subscription and nothing to buy."
+								}
+							},
+							{
+								"@type": "Question",
+								"name": "Do I need an account?",
+								"acceptedAnswer": {
+									"@type": "Answer",
+									"text": "No. Everything is stored on your phone. Cloud backup is optional and signs you in with a passkey, no email or password."
+								}
+							},
+							{
+								"@type": "Question",
+								"name": "Does it work offline?",
+								"acceptedAnswer": {
+									"@type": "Answer",
+									"text": "Yes. Once opened, BRUTE works with no signal, which helps in basement gyms."
+								}
+							},
+							{
+								"@type": "Question",
+								"name": "Does it work on iPhone?",
+								"acceptedAnswer": {
+									"@type": "Answer",
+									"text": "Yes. Open brute.hoboware.dev/app in Safari, tap Share, then Add to Home Screen."
+								}
+							},
+							{
+								"@type": "Question",
+								"name": "Which languages does it support?",
+								"acceptedAnswer": {
+									"@type": "Answer",
+									"text": "English and Russian, including all 95 exercises in the library."
+								}
+							}
+						]
+					}
+				]
+			}
+		</script>
+
+		<style>
+			@font-face {
+				font-family: 'Rubik';
+				src: url('/fonts/rubik.woff2') format('woff2');
+				font-weight: 300 900;
+				font-display: swap;
+			}
+
+			:root {
+				--bg: #faf8f5;
+				--paper: #ffffff;
+				--ink: #1f1b16;
+				--ink-soft: #5c544a;
+				--wash: #f1ece4;
+				--coral: #ff7a6b;
+				--mint: #5fd3a8;
+				--lilac: #b79cff;
+				--sky: #9fd3ff;
+				--sun: #ffc94a;
+				--shadow: 4px 4px 0 var(--ink);
+				--font: 'Rubik', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+
+			html {
+				scroll-behavior: smooth;
+			}
+
+			body {
+				margin: 0;
+				background: var(--bg);
+				color: var(--ink);
+				font-family: var(--font);
+				font-size: 18px;
+				line-height: 1.55;
+				-webkit-font-smoothing: antialiased;
+			}
+
+			img {
+				max-width: 100%;
+				display: block;
+			}
+
+			a {
+				color: inherit;
+			}
+
+			.wrap {
+				width: min(100%, 1120px);
+				margin: 0 auto;
+				padding-left: max(20px, env(safe-area-inset-left, 0px));
+				padding-right: max(20px, env(safe-area-inset-right, 0px));
+			}
+
+			.skip {
+				position: absolute;
+				left: -9999px;
+			}
+
+			.skip:focus {
+				left: 16px;
+				top: 16px;
+				z-index: 10;
+				background: var(--paper);
+				padding: 8px 14px;
+				border: 2px solid var(--ink);
+				border-radius: 999px;
+			}
+
+			:focus-visible {
+				outline: 3px solid #3b6cff;
+				outline-offset: 3px;
+			}
+
+			.nav {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 16px;
+				padding-block: 18px;
+			}
+
+			.brand {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				font-weight: 900;
+				font-size: 22px;
+				letter-spacing: 0.02em;
+				text-decoration: none;
+			}
+
+			.brand img {
+				width: 40px;
+				height: 40px;
+				border-radius: 12px;
+				border: 2px solid var(--ink);
+			}
+
+			.btn {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				gap: 8px;
+				min-height: 52px;
+				padding: 0 24px;
+				border: 2px solid var(--ink);
+				border-radius: 999px;
+				background: var(--paper);
+				box-shadow: var(--shadow);
+				font-weight: 800;
+				font-size: 18px;
+				text-decoration: none;
+				color: var(--ink);
+				transition:
+					transform 120ms ease,
+					box-shadow 120ms ease;
+			}
+
+			.btn:hover {
+				transform: translate(-1px, -1px);
+				box-shadow: 5px 5px 0 var(--ink);
+			}
+
+			.btn:active {
+				transform: translate(3px, 3px);
+				box-shadow: 1px 1px 0 var(--ink);
+			}
+
+			.btn.coral {
+				background: var(--coral);
+			}
+
+			.btn.small {
+				min-height: 44px;
+				padding: 0 18px;
+				font-size: 16px;
+				box-shadow: 3px 3px 0 var(--ink);
+			}
+
+			.hero {
+				display: grid;
+				grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+				align-items: center;
+				gap: 40px;
+				padding-block: 32px 72px;
+			}
+
+			.eyebrow {
+				display: inline-block;
+				font-size: 13px;
+				font-weight: 800;
+				letter-spacing: 0.1em;
+				text-transform: uppercase;
+				color: var(--ink-soft);
+			}
+
+			h1 {
+				margin: 10px 0 18px;
+				font-size: clamp(44px, 7vw, 78px);
+				line-height: 0.98;
+				font-weight: 900;
+				letter-spacing: -0.02em;
+				text-wrap: balance;
+			}
+
+			h1 mark {
+				background: none;
+				color: inherit;
+				box-shadow: inset 0 -0.32em 0 var(--mint);
+			}
+
+			.lede {
+				max-width: 34ch;
+				margin: 0 0 28px;
+				font-size: 21px;
+				color: var(--ink-soft);
+			}
+
+			.ctas {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 14px 18px;
+			}
+
+			.note {
+				font-size: 15px;
+				font-weight: 600;
+				color: var(--ink-soft);
+			}
+
+			.pair {
+				position: relative;
+				display: flex;
+				justify-content: center;
+				gap: 18px;
+			}
+
+			.phone {
+				width: 100%;
+				max-width: 280px;
+				border: 3px solid var(--ink);
+				border-radius: 34px;
+				overflow: hidden;
+				background: var(--bg);
+				box-shadow: 8px 8px 0 var(--ink);
+			}
+
+			.phone img {
+				width: 100%;
+				height: auto;
+				aspect-ratio: 430 / 932;
+			}
+
+			.pair .phone:nth-child(1) {
+				transform: rotate(-3deg) translateY(18px);
+			}
+
+			.pair .phone:nth-child(2) {
+				transform: rotate(3deg);
+			}
+
+			.blob {
+				position: absolute;
+				inset: 8% 4%;
+				z-index: -1;
+				border-radius: 48% 52% 44% 56%;
+				background: var(--sun);
+				border: 3px solid var(--ink);
+			}
+
+			.strip {
+				border-block: 3px solid var(--ink);
+				background: var(--ink);
+				color: var(--bg);
+				overflow: hidden;
+			}
+
+			.strip ul {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+				gap: 10px 28px;
+				margin: 0;
+				padding: 16px 20px;
+				list-style: none;
+				font-weight: 800;
+				font-size: 16px;
+			}
+
+			.strip li::before {
+				content: '';
+				display: inline-block;
+				width: 10px;
+				height: 10px;
+				margin-right: 10px;
+				border-radius: 999px;
+				background: var(--coral);
+				vertical-align: 1px;
+			}
+
+			.strip li:nth-child(3n + 2)::before {
+				background: var(--mint);
+			}
+
+			.strip li:nth-child(3n)::before {
+				background: var(--lilac);
+			}
+
+			section {
+				scroll-margin-top: 20px;
+			}
+
+			.feature {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+				align-items: center;
+				gap: 48px;
+				padding-block: 72px;
+			}
+
+			.feature + .feature {
+				border-top: 2px dashed #d9d1c4;
+			}
+
+			.feature.flip .copy {
+				order: 2;
+			}
+
+			.feature > .phone {
+				justify-self: center;
+			}
+
+			.copy {
+				max-width: 46ch;
+			}
+
+			h2 {
+				margin: 8px 0 14px;
+				font-size: clamp(32px, 4.4vw, 48px);
+				line-height: 1.05;
+				font-weight: 900;
+				letter-spacing: -0.01em;
+				text-wrap: balance;
+			}
+
+			.copy p {
+				margin: 0 0 14px;
+				color: var(--ink-soft);
+			}
+
+			.ticks {
+				display: grid;
+				gap: 8px;
+				margin: 18px 0 0;
+				padding: 0;
+				list-style: none;
+				font-weight: 650;
+			}
+
+			.ticks li {
+				display: flex;
+				gap: 10px;
+				align-items: baseline;
+			}
+
+			.ticks li::before {
+				content: '✓';
+				flex: none;
+				display: grid;
+				place-items: center;
+				width: 22px;
+				height: 22px;
+				border: 2px solid var(--ink);
+				border-radius: 999px;
+				background: var(--mint);
+				font-size: 12px;
+				font-weight: 900;
+				transform: translateY(3px);
+			}
+
+			.tag {
+				display: inline-block;
+				padding: 3px 12px;
+				border: 2px solid var(--ink);
+				border-radius: 999px;
+				font-size: 13px;
+				font-weight: 800;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+
+			.t-coral {
+				background: var(--coral);
+			}
+
+			.t-mint {
+				background: var(--mint);
+			}
+
+			.t-lilac {
+				background: var(--lilac);
+			}
+
+			.t-sky {
+				background: var(--sky);
+			}
+
+			.t-sun {
+				background: var(--sun);
+			}
+
+			.private {
+				margin-block: 40px 72px;
+				padding: 44px 40px;
+				border: 3px solid var(--ink);
+				border-radius: 32px;
+				background: var(--sky);
+				box-shadow: 8px 8px 0 var(--ink);
+			}
+
+			.private h2 {
+				margin-top: 0;
+			}
+
+			.cols {
+				display: grid;
+				grid-template-columns: repeat(3, minmax(0, 1fr));
+				gap: 18px;
+				margin-top: 24px;
+			}
+
+			.box {
+				padding: 20px;
+				border: 2px solid var(--ink);
+				border-radius: 20px;
+				background: var(--paper);
+			}
+
+			.box h3 {
+				margin: 0 0 6px;
+				font-size: 20px;
+				font-weight: 800;
+			}
+
+			.box p {
+				margin: 0;
+				font-size: 16px;
+				color: var(--ink-soft);
+			}
+
+			.install {
+				display: grid;
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+				gap: 18px;
+				margin-top: 24px;
+			}
+
+			.install ol {
+				margin: 8px 0 0;
+				padding-left: 22px;
+				font-size: 17px;
+			}
+
+			.faq {
+				padding-block: 24px 72px;
+			}
+
+			details {
+				border: 2px solid var(--ink);
+				border-radius: 18px;
+				background: var(--paper);
+				margin-top: 12px;
+			}
+
+			summary {
+				cursor: pointer;
+				padding: 16px 20px;
+				font-weight: 800;
+				font-size: 19px;
+				list-style: none;
+			}
+
+			summary::-webkit-details-marker {
+				display: none;
+			}
+
+			summary::after {
+				content: '+';
+				float: right;
+				font-weight: 900;
+			}
+
+			details[open] summary::after {
+				content: '-';
+			}
+
+			details p {
+				margin: 0;
+				padding: 0 20px 18px;
+				color: var(--ink-soft);
+			}
+
+			.final {
+				padding: 64px 20px;
+				text-align: center;
+				background: var(--coral);
+				border-top: 3px solid var(--ink);
+			}
+
+			.final h2 {
+				margin-top: 0;
+			}
+
+			.final .btn {
+				margin-top: 10px;
+				background: var(--paper);
+			}
+
+			footer {
+				padding-block: 28px 40px;
+				font-size: 15px;
+				color: var(--ink-soft);
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: space-between;
+				gap: 12px;
+			}
+
+			@media (max-width: 860px) {
+				.hero,
+				.feature {
+					grid-template-columns: minmax(0, 1fr);
+					gap: 36px;
+				}
+
+				.feature.flip .copy {
+					order: 0;
+				}
+
+				.feature {
+					padding-block: 56px;
+				}
+
+				.cols,
+				.install {
+					grid-template-columns: minmax(0, 1fr);
+				}
+
+				.private {
+					padding: 28px 22px;
+				}
+			}
+
+			@media (max-width: 480px) {
+				.pair .phone {
+					max-width: 46%;
+					border-radius: 22px;
+					box-shadow: 5px 5px 0 var(--ink);
+				}
+
+				.nav .btn {
+					padding: 0 14px;
+				}
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				html {
+					scroll-behavior: auto;
+				}
+
+				.btn {
+					transition: none;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<a class="skip" href="#main">Skip to content</a>
+		<header class="wrap nav">
+			<a class="brand" href="/" aria-label="BRUTE home">
+				<img src="/icon.svg" alt="" width="40" height="40" />
+				BRUTE
+			</a>
+			<a class="btn small coral" href="/app/">Open the app</a>
+		</header>
+
+		<main id="main">
+			<div class="wrap hero">
+				<div>
+					<span class="eyebrow">Free gym tracker for your phone</span>
+					<h1>Lifting, but make it <mark>fun</mark>.</h1>
+					<p class="lede">
+						Plan your week, build routines as cards, log sets in one tap and smash a very satisfying
+						DONE button. BRUTE works out your next weight for you.
+					</p>
+					<div class="ctas">
+						<a class="btn coral" href="/app/">Start lifting</a>
+						<span class="note">No account. No ads. Works offline.</span>
+					</div>
+				</div>
+				<div class="pair">
+					<span class="blob" aria-hidden="true"></span>
+					<div class="phone">
+						<img
+							src="/img/week.webp"
+							alt="This week screen with Thursday planned as Demo Day and its exercise list"
+							width="430"
+							height="932"
+							fetchpriority="high"
+						/>
+					</div>
+					<div class="phone">
+						<img
+							src="/img/pow.webp"
+							alt="A finished superset with a POW burst and the rest timer counting down"
+							width="430"
+							height="932"
+						/>
+					</div>
+				</div>
+			</div>
+
+			<div class="strip">
+				<ul>
+					<li>Works offline</li>
+					<li>Supersets</li>
+					<li>Per-leg sets</li>
+					<li>Rest timer</li>
+					<li>Next weight suggested</li>
+					<li>Body diary</li>
+					<li>English and Russian</li>
+				</ul>
+			</div>
+
+			<div class="wrap">
+				<section class="feature" id="plan" aria-labelledby="plan-title">
+					<div class="copy">
+						<span class="tag t-mint">Plan</span>
+						<h2 id="plan-title">Your whole week on one screen</h2>
+						<p>
+							Each workout is a colored pill on its day. Drag it to another day, swap two days, or
+							start something different when plans change.
+						</p>
+						<ul class="ticks">
+							<li>See today's exercises, sets and weights before you leave home</li>
+							<li>Missed a day? It says so, without guilt trips</li>
+						</ul>
+					</div>
+					<div class="phone">
+						<img
+							src="/img/week.webp"
+							alt="This week screen showing the planned routine for today"
+							width="430"
+							height="932"
+							loading="lazy"
+						/>
+					</div>
+				</section>
+
+				<section class="feature flip" id="build" aria-labelledby="build-title">
+					<div class="copy">
+						<span class="tag t-lilac">Build</span>
+						<h2 id="build-title">Routines built from cards</h2>
+						<p>
+							Pick from 95 exercises or add your own. Drag cards to reorder them, and drop one onto
+							another to make a superset.
+						</p>
+						<ul class="ticks">
+							<li>Reps and weight, timed holds, cardio minutes and bodyweight max</li>
+							<li>Track each leg or arm on its own</li>
+							<li>Rest time and weight steps per exercise</li>
+						</ul>
+					</div>
+					<div class="phone">
+						<img
+							src="/img/builder.webp"
+							alt="Routine builder with a Bench Press and Barbell Row superset"
+							width="430"
+							height="932"
+							loading="lazy"
+						/>
+					</div>
+				</section>
+
+				<section class="feature" id="lift" aria-labelledby="lift-title">
+					<div class="copy">
+						<span class="tag t-coral">Lift</span>
+						<h2 id="lift-title">One tap per set. Then POW.</h2>
+						<p>
+							Tap a set when it's done and the rest timer starts on its own. At the end of a card,
+							slide to say how hard it felt and press DONE.
+						</p>
+						<ul class="ticks">
+							<li>Big buttons you can hit with sweaty hands</li>
+							<li>Rest timer with +15s, -15s and skip</li>
+							<li>Screen stays on during a workout</li>
+						</ul>
+					</div>
+					<div class="phone">
+						<img
+							src="/img/rating.webp"
+							alt="Workout screen asking how hard the set was, with a slider and a DONE button"
+							width="430"
+							height="932"
+							loading="lazy"
+						/>
+					</div>
+				</section>
+
+				<section class="feature flip" id="progress" aria-labelledby="progress-title">
+					<div class="copy">
+						<span class="tag t-sun">Progress</span>
+						<h2 id="progress-title">It tells you what to lift next time</h2>
+						<p>
+							BRUTE looks at what you lifted and how hard it felt, then suggests more weight, more
+							reps or the same again. The summary shows what changed.
+						</p>
+						<ul class="ticks">
+							<li>Simple rules you can follow, not a black box</li>
+							<li>History shared across routines for the same exercise</li>
+						</ul>
+					</div>
+					<div class="phone">
+						<img
+							src="/img/summary.webp"
+							alt="Workout summary with time, sets, volume and what changes next time"
+							width="430"
+							height="932"
+							loading="lazy"
+						/>
+					</div>
+				</section>
+
+				<section class="feature" id="me" aria-labelledby="me-title">
+					<div class="copy">
+						<span class="tag t-sky">Me</span>
+						<h2 id="me-title">A body diary that keeps you honest</h2>
+						<p>
+							Pick a phase (calorie deficit, muscle gain, recomposition, maintenance or recovery)
+							and set a daily calorie target. Log weight and calories in seconds, add measurements
+							when you feel like it.
+						</p>
+						<ul class="ticks">
+							<li>Timeline of every phase with its average and weight change</li>
+							<li>A plain verdict: on target, over or under</li>
+							<li>Waist, hips, chest, thigh and arm</li>
+						</ul>
+					</div>
+					<div class="pair">
+						<div class="phone">
+							<img
+								src="/img/me.webp"
+								alt="Me tab with the current phase, daily calorie target and today's weight"
+								width="430"
+								height="932"
+								loading="lazy"
+							/>
+						</div>
+						<div class="phone">
+							<img
+								src="/img/timeline.webp"
+								alt="Phase timeline with targets, averages and weight trend"
+								width="430"
+								height="932"
+								loading="lazy"
+							/>
+						</div>
+					</div>
+				</section>
+
+				<section class="private" id="privacy" aria-labelledby="privacy-title">
+					<span class="tag t-sun">Private</span>
+					<h2 id="privacy-title">Your data stays on your phone</h2>
+					<p>No sign-up, no tracking, no third-party anything. Back up when you want to.</p>
+					<div class="cols">
+						<div class="box">
+							<h3>Offline first</h3>
+							<p>Everything is saved on the phone, so it works in basement gyms with no signal.</p>
+						</div>
+						<div class="box">
+							<h3>Passkey backup</h3>
+							<p>
+								Optional cloud backup uses a passkey, no email or password, and is encrypted on your
+								phone when the passkey supports it.
+							</p>
+						</div>
+						<div class="box">
+							<h3>Backup files</h3>
+							<p>Save a backup file any time and bring it to another phone.</p>
+						</div>
+					</div>
+				</section>
+
+				<section id="install" aria-labelledby="install-title">
+					<span class="tag t-mint">Install</span>
+					<h2 id="install-title">Put it on your home screen</h2>
+					<p class="copy">
+						BRUTE is a web app, so there's no app store. Install it in a few seconds and it opens
+						full screen like any other app.
+					</p>
+					<div class="install">
+						<div class="box">
+							<h3>Android</h3>
+							<ol>
+								<li>Open <a href="/app/">brute.hoboware.dev/app</a> in Chrome.</li>
+								<li>Tap <strong>Install</strong> on the card at the top.</li>
+							</ol>
+						</div>
+						<div class="box">
+							<h3>iPhone and iPad</h3>
+							<ol>
+								<li>Open <a href="/app/">brute.hoboware.dev/app</a> in Safari.</li>
+								<li>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</li>
+							</ol>
+						</div>
+					</div>
+				</section>
+
+				<section class="faq" aria-labelledby="faq-title">
+					<h2 id="faq-title">Questions</h2>
+					<details>
+						<summary>Is BRUTE free?</summary>
+						<p>Yes. There are no ads, no subscription and nothing to buy.</p>
+					</details>
+					<details>
+						<summary>Do I need an account?</summary>
+						<p>
+							No. Everything is stored on your phone. Cloud backup is optional and signs you in with
+							a passkey, no email or password.
+						</p>
+					</details>
+					<details>
+						<summary>Does it work offline?</summary>
+						<p>Yes. Once opened, BRUTE works with no signal, which helps in basement gyms.</p>
+					</details>
+					<details>
+						<summary>Does it work on iPhone?</summary>
+						<p>Yes. Open brute.hoboware.dev/app in Safari, tap Share, then Add to Home Screen.</p>
+					</details>
+					<details>
+						<summary>Which languages does it support?</summary>
+						<p>English and Russian, including all 95 exercises in the library.</p>
+					</details>
+				</section>
+			</div>
+
+			<section class="final" aria-labelledby="final-title">
+				<h2 id="final-title">Ready when you are.</h2>
+				<a class="btn" href="/app/">Open BRUTE</a>
+			</section>
+		</main>
+
+		<footer class="wrap">
+			<span>BRUTE is made by <a href="https://hoboware.dev/">Hoboware</a>.</span>
+			<a href="https://github.com/Hobo-Ware/brute">Source on GitHub</a>
+		</footer>
+	</body>
+</html>
