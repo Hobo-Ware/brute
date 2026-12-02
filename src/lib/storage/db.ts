@@ -23,6 +23,7 @@ export interface Settings {
 	activeSessionId: string | null;
 	workoutOpen: boolean;
 	language: Lang | null;
+	installHidden: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -30,7 +31,8 @@ export const DEFAULT_SETTINGS: Settings = {
 	lastExportAt: null,
 	activeSessionId: null,
 	workoutOpen: false,
-	language: null
+	language: null,
+	installHidden: false
 };
 
 interface MetaRow {

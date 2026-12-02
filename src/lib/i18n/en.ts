@@ -464,7 +464,17 @@ export const en = {
 	'me.detail.weeks': 'Weeks',
 	'me.detail.trend': 'Weight trend',
 	'me.week.logged': { one: '{count} day logged', other: '{count} days logged' },
-	'routines.phase': 'Current phase: {name}'
+	'routines.phase': 'Current phase: {name}',
+	'install.title': 'Install BRUTE',
+	'install.hint': 'Opens full screen and works offline.',
+	'install.button': 'Install',
+	'install.notNow': 'Not now',
+	'install.menu': 'App',
+	'install.menuButton': 'Install on this phone',
+	'install.step1': 'Tap Share in the browser bar.',
+	'install.step2': 'Pick Add to Home Screen.',
+	'install.step3': 'Tap Add.',
+	'install.gotIt': 'Got it'
 } as const satisfies Record<string, Message>;
 
 export type Key = keyof typeof en;

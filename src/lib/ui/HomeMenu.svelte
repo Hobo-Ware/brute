@@ -2,6 +2,7 @@
 	import Sheet from './Sheet.svelte';
 	import { tick } from 'svelte';
 	import { app } from '../state/app.svelte.ts';
+	import { install } from '../install/install.svelte.ts';
 	import { cloud, type CloudFailure } from '../state/cloud.svelte.ts';
 	import { agoText } from '../cloud/when.ts';
 	import { language, locale, setLanguage, t, type Key, type Lang } from '../i18n/index.svelte.ts';
@@ -129,6 +130,16 @@
 
 <Sheet bind:open title={t('menu.title')} tall>
 	<div class="menu">
+		{#if install.available}
+			<section class="group">
+				<span class="eyebrow">{t('install.menu')}</span>
+				<p class="muted small">{t('install.hint')}</p>
+				<button type="button" class="btn primary" onclick={() => install.install()}>
+					{t('install.menuButton')}
+				</button>
+			</section>
+		{/if}
+
 		<section class="group">
 			<label class="field">
 				<span>{t('menu.goal')}</span>

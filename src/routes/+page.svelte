@@ -11,6 +11,7 @@
 	import WeekStrip from '#lib/ui/WeekStrip.svelte';
 	import RoutinePicker from '#lib/ui/RoutinePicker.svelte';
 	import HomeMenu from '#lib/ui/HomeMenu.svelte';
+	import InstallCard from '#lib/ui/InstallCard.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import { cardTitle, targetSummary } from '#lib/ui/cardText.ts';
 	import { dayMonth, duration, tonnesParts } from '#lib/ui/format.ts';
@@ -74,6 +75,8 @@
 		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
 	</button>
 </header>
+
+<InstallCard />
 
 {#if app.activeSession}
 	<a class="resume card" href={resolve('/workout')} style:--accent={app.activeSession.color}>
