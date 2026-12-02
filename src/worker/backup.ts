@@ -19,7 +19,9 @@ export function isEnvelope(value: unknown): value is { encrypted: boolean } {
 }
 
 const requireUser = createMiddleware<AppEnv>(async (c, next) => {
-	if (!c.var.user) return c.json({ error: 'unauthorized' }, 401);
+	const user = c.var.user;
+	if (!user) return c.json({ error: 'unauthorized' }, 401);
+	c.set('userId', user.id);
 	await next();
 });
 
@@ -42,7 +44,7 @@ backupRoutes.put(
 			return c.json({ error: 'invalid' }, 400);
 		}
 		if (!isEnvelope(parsed)) return c.json({ error: 'invalid' }, 400);
-		const userId = c.var.user!.id;
+		const userId = c.var.userId;
 		const row = {
 			userId,
 			body,
@@ -62,7 +64,7 @@ backupRoutes.get('/', async (c) => {
 	const [row] = await drizzle(c.env.DB)
 		.select()
 		.from(backup)
-		.where(eq(backup.userId, c.var.user!.id))
+		.where(eq(backup.userId, c.var.userId))
 		.limit(1);
 	if (!row) return c.json({ error: 'not_found' }, 404);
 	return c.body(row.body, 200, {
@@ -72,7 +74,7 @@ backupRoutes.get('/', async (c) => {
 });
 
 backupRoutes.delete('/', async (c) => {
-	const userId = c.var.user!.id;
+	const userId = c.var.userId;
 	const db = drizzle(c.env.DB);
 	await db.batch([
 		db.delete(backup).where(eq(backup.userId, userId)),

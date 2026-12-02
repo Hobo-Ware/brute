@@ -14,5 +14,6 @@ export interface AppEnv {
 	Variables: {
 		auth: Auth;
 		user: AuthSession['user'] | null;
+		userId: string;
 	};
 }
