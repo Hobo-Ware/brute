@@ -7,7 +7,7 @@ import {
 } from '../body/phases.ts';
 import { buildEdits, buildHistory, type ProgressContext } from '../engine/history.ts';
 import { DEFAULT_ACCENT } from '../model/colors.ts';
-import { newBlock, uid } from '../model/factory.ts';
+import { emptySchedule, newBlock, uid } from '../model/factory.ts';
 import type {
 	Backup,
 	BodyDay,
@@ -40,7 +40,7 @@ class AppState {
 	exercises = $state<Exercise[]>([]);
 	routines = $state<Routine[]>([]);
 	sessions = $state<Session[]>([]);
-	schedule = $state<Schedule>({ usual: {}, overrides: {} });
+	schedule = $state<Schedule>(emptySchedule());
 	goalBanner = $state('');
 	settings = $state<Settings>({ ...DEFAULT_SETTINGS });
 	bodyLog = $state<BodyDay[]>([]);

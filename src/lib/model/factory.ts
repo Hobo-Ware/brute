@@ -7,6 +7,7 @@ import type {
 	Mode,
 	Muscle,
 	OpenSlot,
+	Schedule,
 	SetLog,
 	SideMode,
 	Target
@@ -25,6 +26,10 @@ export const DEFAULT_MINUTES = 20;
 
 export function uid(): string {
 	return crypto.randomUUID();
+}
+
+export function emptySchedule(): Schedule {
+	return { usual: {}, overrides: {} };
 }
 
 export function defaultsForEquipment(equipment: Equipment): {

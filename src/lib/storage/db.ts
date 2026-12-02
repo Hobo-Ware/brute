@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { currentPhase, emptyPhaseTargets, previousDay } from '../body/phases.ts';
+import { emptySchedule } from '../model/factory.ts';
 import { LIBRARY } from '../model/library.ts';
 import type {
 	Backup,
@@ -112,7 +113,7 @@ export async function loadSnapshot(db: BruteDB): Promise<Snapshot> {
 		db.exercises.toArray(),
 		db.routines.toArray(),
 		db.sessions.orderBy('startedAt').toArray(),
-		readMeta<Schedule>(db, 'schedule', { usual: {}, overrides: {} }),
+		readMeta<Schedule>(db, 'schedule', emptySchedule()),
 		readMeta(db, 'goalBanner', ''),
 		readMeta<Settings>(db, 'settings', DEFAULT_SETTINGS),
 		readMeta<string[]>(db, 'routineOrder', []),
@@ -232,7 +233,7 @@ export async function mergeIn(db: BruteDB, backup: Backup): Promise<{ added: num
 			'phaseTargets',
 			mergeTargets({ ...emptyPhaseTargets(), ...targets }, backup.phaseTargets)
 		);
-		const schedule = await readMeta<Schedule>(db, 'schedule', { usual: {}, overrides: {} });
+		const schedule = await readMeta<Schedule>(db, 'schedule', emptySchedule());
 		await writeMeta(db, 'schedule', mergeSchedule(schedule, backup.schedule));
 		const banner = await readMeta(db, 'goalBanner', '');
 		if (!banner && backup.goalBanner) await writeMeta(db, 'goalBanner', backup.goalBanner);

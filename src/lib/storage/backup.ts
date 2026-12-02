@@ -1,5 +1,6 @@
 import { PHASE_KINDS, emptyPhaseTargets } from '../body/phases.ts';
 import { normalizeColor } from '../model/colors.ts';
+import { emptySchedule } from '../model/factory.ts';
 import type {
 	Backup,
 	BodyDay,
@@ -211,7 +212,7 @@ function readRoutine(r: Reader, v: unknown, p: string): Routine {
 }
 
 function readSchedule(r: Reader, v: unknown, p: string): Schedule {
-	if (v === undefined) return { usual: {}, overrides: {} };
+	if (v === undefined) return emptySchedule();
 	const o = r.obj(v, p);
 	const usual: Schedule['usual'] = {};
 	for (const [k, id] of Object.entries(r.obj(o.usual ?? {}, `${p}.usual`))) {
