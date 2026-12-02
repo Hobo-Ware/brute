@@ -15,7 +15,7 @@
 	let { children }: LayoutProps = $props();
 	let ready = $state(false);
 
-	const tabPaths: string[] = [resolve('/'), resolve('/routines')];
+	const tabPaths: string[] = [resolve('/'), resolve('/routines'), resolve('/me')];
 	const showTabs = $derived(tabPaths.includes(page.url.pathname));
 
 	$effect(() => {

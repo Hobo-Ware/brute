@@ -37,6 +37,7 @@ export const KCAL_BOUNDS = { min: 800, max: 6000, step: 50 } as const;
 export const KCAL_TOLERANCE_PCT = 5;
 export const WEIGHT_TOLERANCE_G = 1000;
 export const VERDICT_MIN_DAYS = 3;
+const MIN_TREND_SPAN_G = 1000;
 
 export function emptyPhaseTargets(): PhaseTargets {
 	return { deficit: null, gain: null, recomp: null, maintenance: null, recovery: null };
@@ -94,6 +95,12 @@ export function startPhase(
 		...phases.map((p) => (p.id === current.id ? { ...p, endDate: previousDay(today) } : p)),
 		{ id, kind, startDate: today, endDate: null }
 	];
+}
+
+export function phaseOn(phases: readonly Phase[], date: string): Phase | null {
+	return (
+		phases.find((p) => date >= p.startDate && (p.endDate === null || date <= p.endDate)) ?? null
+	);
 }
 
 export function sortedPhases(phases: readonly Phase[]): Phase[] {
@@ -265,12 +272,13 @@ export function trendShape(
 	const first = dayNumber(points[0].date);
 	const span = dayNumber(points[points.length - 1].date) - first;
 	const values = points.map((p) => p.valueG);
-	const lo = Math.min(...values);
-	const hi = Math.max(...values);
+	const mid = (Math.min(...values) + Math.max(...values)) / 2;
+	const half = Math.max((Math.max(...values) - Math.min(...values)) / 2, MIN_TREND_SPAN_G / 2);
+	const lo = mid - half;
+	const hi = mid + half;
 	const x = (p: TrendPoint) =>
 		span === 0 ? width / 2 : pad + ((dayNumber(p.date) - first) / span) * (width - 2 * pad);
-	const y = (p: TrendPoint) =>
-		hi === lo ? height / 2 : pad + (1 - (p.valueG - lo) / (hi - lo)) * (height - 2 * pad);
+	const y = (p: TrendPoint) => pad + (1 - (p.valueG - lo) / (hi - lo)) * (height - 2 * pad);
 	const dots = points.map((p) => ({ x: round(x(p)), y: round(y(p)) }));
 	if (dots.length < 2) return { line: '', dots };
 	let line = `M${dots[0].x} ${dots[0].y}`;
