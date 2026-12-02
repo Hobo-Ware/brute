@@ -9,7 +9,8 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter(),
+			adapter: adapter({ pages: 'build/app', assets: 'build/app' }),
+			paths: { base: '/app', relative: false },
 			serviceWorker: { register: false }
 		})
 	],

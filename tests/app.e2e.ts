@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { demoBackup, importBackup, startRoutine } from './fixtures.ts';
-import { open } from './helpers.ts';
+import { app, open } from './helpers.ts';
 
 async function finishQuickPull(page: Page) {
 	await startRoutine(page, 'Quick Pull');
@@ -86,10 +86,10 @@ test('the app loads and runs with the network off', async ({ page, context }) =>
 
 	await context.setOffline(true);
 	for (const path of ['/', '/routines', '/workout']) {
-		await page.goto(path);
+		await page.goto(app(path));
 		await expect(page.locator('html[data-ready="true"]')).toHaveCount(1);
 	}
-	await page.goto('/');
+	await page.goto(app());
 	await expect(page.locator('html[data-ready="true"]')).toHaveCount(1);
 	await finishQuickPull(page);
 	await expect(page.getByRole('heading', { name: 'Quick Pull' })).toBeVisible();
@@ -109,7 +109,7 @@ test('it can be installed to the home screen', async ({ page, browserName }) => 
 		installabilityErrors: unknown[];
 	};
 	expect(installabilityErrors).toEqual([]);
-	const manifest = (await (await page.request.get('/manifest.webmanifest')).json()) as {
+	const manifest = (await (await page.request.get('/app/manifest.webmanifest')).json()) as {
 		name: string;
 		display: string;
 		icons: { sizes: string; purpose?: string }[];

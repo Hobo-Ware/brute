@@ -1,7 +1,9 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+export const app = (path = '/'): string => (path === '/' ? '/app/' : `/app${path}`);
+
 export async function open(page: Page, path = '/'): Promise<void> {
-	await page.goto(path);
+	await page.goto(app(path));
 	await expect(page.locator('html[data-ready="true"]')).toHaveCount(1);
 }
 

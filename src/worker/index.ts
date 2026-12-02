@@ -3,6 +3,7 @@ import { createMiddleware } from 'hono/factory';
 import { createAuth } from './auth.ts';
 import { backupRoutes } from './backup.ts';
 import type { AppEnv } from './env.ts';
+import { appResponse, retireWorkerResponse, route, siteResponse } from './site.ts';
 
 const sessionMiddleware = createMiddleware<AppEnv>(async (c, next) => {
 	const auth = createAuth(c.env);
@@ -40,5 +41,19 @@ app.on(['GET', 'POST'], '/api/auth/*', (c) => c.var.auth.handler(c.req.raw));
 app.route('/api/backup', backupRoutes);
 
 app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404));
+
+app.all('*', (c) => {
+	const target = route(new URL(c.req.url));
+	switch (target.kind) {
+		case 'app':
+			return appResponse(c.req.raw, c.env.ASSETS);
+		case 'redirect':
+			return c.redirect(target.location, 301);
+		case 'retire-worker':
+			return retireWorkerResponse();
+		case 'site':
+			return siteResponse(c.req.raw, target.upstream);
+	}
+});
 
 export default app;

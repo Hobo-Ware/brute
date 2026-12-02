@@ -52,7 +52,7 @@ test('an open app switches to a new version by itself', async ({ page }) => {
 	await cp('build', root, { recursive: true });
 	const { server, url } = await serve(root);
 	try {
-		await page.goto(`${url}/`);
+		await page.goto(`${url}/app/`);
 		await expect(page.locator('html[data-ready="true"]')).toHaveCount(1);
 		await controlled(page);
 		await page.reload();
@@ -60,7 +60,7 @@ test('an open app switches to a new version by itself', async ({ page }) => {
 		await page.evaluate(() => ((window as unknown as { stale: boolean }).stale = true));
 
 		const reloaded = page.waitForEvent('load', { timeout: 15_000 });
-		await appendFile(join(root, 'service-worker.js'), '\nconst next = 1;\n');
+		await appendFile(join(root, 'app', 'service-worker.js'), '\nconst next = 1;\n');
 		await page.evaluate(() => {
 			void navigator.serviceWorker.ready.then((registration) => registration.update());
 		});
