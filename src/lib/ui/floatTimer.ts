@@ -96,8 +96,9 @@ export class FloatTimer {
 		video.muted = true;
 		video.playsInline = true;
 		video.setAttribute('aria-hidden', 'true');
-		video.style.cssText =
-			'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+		video.width = W / 4;
+		video.height = H / 4;
+		video.style.cssText = `position:fixed;left:0;top:0;width:${W / 4}px;height:${H / 4}px;opacity:0;pointer-events:none`;
 		video.srcObject = canvas.captureStream();
 		video.addEventListener('leavepictureinpicture', () => this.#stopTicks());
 		document.body.append(video);
