@@ -4,29 +4,11 @@
 	import { app } from '#lib/state/app.svelte.ts';
 	import { t } from '#lib/i18n/index.svelte.ts';
 	import LibrarySheet from '#lib/ui/LibrarySheet.svelte';
-	import PhasePill from '#lib/ui/PhasePill.svelte';
 	import { phaseName } from '#lib/ui/bodyText.ts';
+	import { phaseColor } from '#lib/body/phases.ts';
 	import type { Routine } from '#lib/model/types.ts';
 
 	let libraryOpen = $state(false);
-	let bannerOpen = $state(readBannerState());
-
-	function readBannerState(): boolean {
-		try {
-			return localStorage.getItem('brute.banner') !== 'closed';
-		} catch {
-			return true;
-		}
-	}
-
-	function toggleBanner() {
-		bannerOpen = !bannerOpen;
-		try {
-			localStorage.setItem('brute.banner', bannerOpen ? 'open' : 'closed');
-		} catch {
-			return;
-		}
-	}
 
 	function summary(r: Routine): string {
 		const cards = r.blocks.reduce((n, b) => n + b.cards.length, 0);
@@ -48,30 +30,18 @@
 
 {#if app.currentPhase}
 	<a
-		class="phase-link"
+		class="focus card"
 		href={resolve('/me')}
+		style:--accent={phaseColor(app.currentPhase.kind)}
 		aria-label={t('routines.phase', { name: phaseName(app.currentPhase.kind) })}
 	>
-		<PhasePill kind={app.currentPhase.kind} />
-	</a>
-{/if}
-
-{#if app.goalBanner}
-	<section class="banner" class:closed={!bannerOpen}>
-		<button
-			type="button"
-			class="banner-toggle"
-			aria-expanded={bannerOpen}
-			onclick={toggleBanner}
-			aria-label={bannerOpen ? t('routines.collapse') : t('routines.show')}
-		>
+		<span class="swatch" aria-hidden="true"></span>
+		<span class="text">
 			<span class="eyebrow">{t('routines.focus')}</span>
-			<span class="chev" aria-hidden="true">▾</span>
-		</button>
-		{#if bannerOpen}
-			<p class="banner-text">{app.goalBanner}</p>
-		{/if}
-	</section>
+			<span class="name">{phaseName(app.currentPhase.kind)}</span>
+		</span>
+		<span class="go" aria-hidden="true">→</span>
+	</a>
 {/if}
 
 <section class="list" aria-label={t('routines.list')}>
@@ -122,55 +92,21 @@
 		margin-bottom: 12px;
 	}
 
-	.phase-link {
+	.focus {
 		display: flex;
 		align-items: center;
-		width: fit-content;
-		max-width: 100%;
-		min-height: 44px;
-		margin: -6px 0 6px;
-		text-decoration: none;
-		color: inherit;
-	}
-
-	.banner {
+		gap: 14px;
+		min-height: 76px;
 		margin-bottom: 16px;
-		padding: 4px 16px 14px;
-		border: var(--border);
-		border-radius: var(--radius);
+		padding: 12px 16px;
 		background: #fff1c7;
-		box-shadow: var(--shadow);
+		color: inherit;
+		text-decoration: none;
+		transition: transform 120ms var(--ease);
 	}
 
-	.banner.closed {
-		padding-bottom: 4px;
-	}
-
-	.banner-toggle {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		width: 100%;
-		min-height: 44px;
-		border: 0;
-		background: none;
-		padding: 0;
-	}
-
-	.chev {
-		font-size: 18px;
-		transition: transform 200ms var(--ease);
-	}
-
-	.closed .chev {
-		transform: rotate(-90deg);
-	}
-
-	.banner-text {
-		font-weight: 650;
-		font-size: 17px;
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
+	.focus:active {
+		transform: scale(0.98);
 	}
 
 	.list {
