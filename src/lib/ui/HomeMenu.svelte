@@ -16,7 +16,6 @@
 
 	let { open = $bindable() }: Props = $props();
 
-	let banner = $state('');
 	let pending = $state.raw<Backup | null>(null);
 	let problems = $state<string[]>([]);
 	let confirmReplace = $state(false);
@@ -38,7 +37,6 @@
 
 	$effect(() => {
 		if (open) {
-			banner = app.goalBanner;
 			pending = null;
 			problems = [];
 			confirmReplace = false;
@@ -139,20 +137,6 @@
 				</button>
 			</section>
 		{/if}
-
-		<section class="group">
-			<label class="field">
-				<span>{t('menu.goal')}</span>
-				<textarea
-					class="input area"
-					rows="2"
-					maxlength="140"
-					placeholder={t('menu.goalPlaceholder')}
-					bind:value={banner}
-					onchange={() => app.setGoalBanner(banner.trim())}></textarea>
-			</label>
-			<p class="muted small">{t('menu.goalHint')}</p>
-		</section>
 
 		<section class="group">
 			<span class="eyebrow">{t('menu.language')}</span>
@@ -362,18 +346,12 @@
 		gap: 10px;
 	}
 
-	.area {
-		padding: 12px 14px;
-		resize: none;
-		min-height: 76px;
-	}
-
 	.small {
 		font-size: 13px;
 	}
 
-	.status:empty {
-		display: none;
+	.status {
+		min-height: 1lh;
 	}
 
 	.toggle {

@@ -55,8 +55,6 @@ export const en = {
 
 	'routines.title': 'Routines',
 	'routines.focus': 'Current focus',
-	'routines.collapse': 'Collapse goal',
-	'routines.show': 'Show goal',
 	'routines.list': 'Your routines',
 	'routines.emptyTitle': 'No routines yet',
 	'routines.emptyBody':
@@ -348,9 +346,6 @@ export const en = {
 	'color.sand': 'Sand',
 
 	'menu.title': 'Menu',
-	'menu.goal': 'Goal banner',
-	'menu.goalPlaceholder': 'What are you training for right now?',
-	'menu.goalHint': 'Shows on the Routines tab.',
 	'menu.language': 'Language',
 	'menu.sound': 'Sound',
 	'menu.soundToggle': 'Rest timer sound',

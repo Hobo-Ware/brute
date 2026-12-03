@@ -195,11 +195,6 @@ class AppState {
 		this.#saveMeta('schedule', plain);
 	}
 
-	setGoalBanner(text: string): void {
-		this.goalBanner = text;
-		this.#saveMeta('goalBanner', text);
-	}
-
 	saveSettings(patch: Partial<Settings>): void {
 		Object.assign(this.settings, patch);
 		const plain = $state.snapshot<Settings>(this.settings);

@@ -59,7 +59,7 @@ A bottom bar with three tabs:
 2. **Routines** (builder and exercise library)
 3. **Me** (phase, body diary and phase timeline, section 10b)
 
-A small menu on the home screen holds backup, restore, the cloud backup and the goal banner text.
+A small menu on the home screen holds backup, restore and the cloud backup.
 
 ## 4. This week
 
@@ -463,8 +463,6 @@ and targets, so editing a routine never rewrites history.
 
 - Every card has a **History** sheet: past sessions for its progress key, with
   date, weight, reps and rating.
-- **Goal banner:** an optional, collapsible line of text on the Routines tab
-  for the current training focus.
 - **Export** downloads a `Backup` JSON file. **Import** validates the whole
   file first, shows what it holds, and offers **Merge** (add by ID, keep what is
   already here) or **Replace** (after a clear confirm). A bad file changes
@@ -557,9 +555,10 @@ A simple body diary. Numbers only: no food database, no meals.
   otherwise "down X kg" or "up X kg", and needs two weigh-ins. For example:
   "Ate around your target. Weight steady." or "Ate 8% under target. Weight down
   1.6 kg." Without a verdict the numbers still show.
-- **Routines link.** When a current phase exists, Routines shows a colored pill
-  with its name above the goal banner, even when the banner is empty. Tapping
-  it opens Me. The free-text banner is unchanged.
+- **Routines link.** When a current phase exists, Routines shows one "Current
+  focus" card with the phase name and its color. Tapping it opens Me. There is
+  no free-text goal banner on screen any more; the old `goalBanner` value stays
+  in backups so older files still import.
 - The pure math (summaries, weeks, verdict, trend) lives in `src/lib/body`
   with no UI, storage or clock access; today is passed in.
 

@@ -190,13 +190,15 @@ test('choosing the same phase again changes nothing', async ({ page }) => {
 	await expect(page.locator('.phase-card')).toHaveCount(1);
 });
 
-test('Routines shows the phase pill and it opens Me', async ({ page }) => {
+test('Routines shows one focus card with the phase and it opens Me', async ({ page }) => {
 	await importBackup(page, withDiary(demoBackup()));
 	await open(page, '/routines');
-	const pill = page.getByRole('link', { name: 'Current phase: Maintenance' });
-	await expect(pill).toBeVisible();
-	await expect(page.getByText('Demo focus: clean reps')).toBeVisible();
-	await pill.click();
+	const focus = page.getByRole('link', { name: 'Current phase: Maintenance' });
+	await expect(focus).toBeVisible();
+	await expect(focus).toContainText('Current focus');
+	await expect(page.getByText('Current focus')).toHaveCount(1);
+	await expect(page.getByText('Demo focus: clean reps')).toHaveCount(0);
+	await focus.click();
 	await expect(page).toHaveURL(/\/me$/);
 	await expect(page.getByRole('link', { name: 'Me', exact: true })).toHaveAttribute(
 		'aria-current',
@@ -204,9 +206,10 @@ test('Routines shows the phase pill and it opens Me', async ({ page }) => {
 	);
 });
 
-test('Routines has no phase pill before a phase is chosen', async ({ page }) => {
+test('Routines has no focus card before a phase is chosen', async ({ page }) => {
 	await importBackup(page, demoBackup());
 	await open(page, '/routines');
+	await expect(page.getByRole('heading', { name: 'Routines' })).toBeVisible();
 	await expect(page.getByRole('link', { name: /^Current phase/ })).toHaveCount(0);
 });
 

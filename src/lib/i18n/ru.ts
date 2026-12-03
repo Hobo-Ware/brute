@@ -48,8 +48,6 @@ export const ru: Record<Key, Message> = {
 
 	'routines.title': 'Программы',
 	'routines.focus': 'Главная цель',
-	'routines.collapse': 'Свернуть цель',
-	'routines.show': 'Показать цель',
 	'routines.list': 'Твои программы',
 	'routines.emptyTitle': 'Программ пока нет',
 	'routines.emptyBody':
@@ -377,9 +375,6 @@ export const ru: Record<Key, Message> = {
 	'color.sand': 'Песочный',
 
 	'menu.title': 'Меню',
-	'menu.goal': 'Цель',
-	'menu.goalPlaceholder': 'К чему ты сейчас готовишься?',
-	'menu.goalHint': 'Показывается на вкладке «Программы».',
 	'menu.language': 'Язык',
 	'menu.sound': 'Звук',
 	'menu.soundToggle': 'Звук таймера отдыха',
