@@ -198,6 +198,16 @@ slots are always optional.
 - When it ends while the app is on screen: a vibration and a short soft sound.
   There is a sound off switch. Vibration does nothing where unsupported
   (including iOS Safari), with no error.
+- **Floating timer.** Where the browser can float a video (picture-in-picture),
+  the rest bar shows a float button next to Skip. Tapping it opens a small
+  window that stays on screen over other apps: "Rest", the countdown and a
+  progress line, with the next set under it ("Next: Bench press, set 3"). When
+  the rest ends the window turns green and says "Go" until the next rest
+  starts. Its skip control ends the rest. The app draws the window into a
+  silent video, so it needs no server and no permission, and it cannot vibrate
+  or play a sound. Where Chrome allows it, the window also opens by itself when
+  the app is minimized. The button is hidden where floating is not supported,
+  including iPhone home-screen apps.
 
 ### Rating and the DONE moment
 

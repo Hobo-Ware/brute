@@ -276,3 +276,42 @@ test('reloading This week stays there when a workout is open in the background',
 	await open(page, '/');
 	await expect(page).toHaveURL(/\/workout$/);
 });
+
+test('the rest bar floats the timer in a picture-in-picture window', async ({ page }) => {
+	await page.addInitScript(() => {
+		Object.defineProperty(Document.prototype, 'pictureInPictureEnabled', { get: () => true });
+		const w = window as unknown as { pipVideo: HTMLVideoElement | null; pipCalls: number };
+		w.pipVideo = null;
+		w.pipCalls = 0;
+		HTMLVideoElement.prototype.requestPictureInPicture = function () {
+			w.pipVideo = this;
+			w.pipCalls += 1;
+			return Promise.resolve({} as PictureInPictureWindow);
+		};
+	});
+	await importBackup(page, demoBackup());
+	await startRoutine(page, 'Quick Pull');
+	await tapSet(page, 'Lat Pulldown', 1);
+	await expect(rest(page)).toBeVisible();
+	await rest(page).getByRole('button', { name: 'Float timer' }).click();
+	await expect
+		.poll(() => page.evaluate(() => (window as unknown as { pipCalls: number }).pipCalls))
+		.toBe(1);
+	const track = await page.evaluate(() => {
+		const video = (window as unknown as { pipVideo: HTMLVideoElement | null }).pipVideo;
+		const stream = video?.srcObject;
+		return stream instanceof MediaStream ? stream.getVideoTracks()[0]?.readyState : null;
+	});
+	expect(track).toBe('live');
+});
+
+test('the rest bar has no float button where the phone cannot float a video', async ({ page }) => {
+	await page.addInitScript(() => {
+		Object.defineProperty(Document.prototype, 'pictureInPictureEnabled', { get: () => false });
+	});
+	await importBackup(page, demoBackup());
+	await startRoutine(page, 'Quick Pull');
+	await tapSet(page, 'Lat Pulldown', 1);
+	await expect(rest(page).getByRole('button', { name: 'Skip' })).toBeVisible();
+	await expect(rest(page).getByRole('button', { name: 'Float timer' })).toHaveCount(0);
+});

@@ -266,6 +266,31 @@ export function nextOpenRef(session: Session): LogRef | null {
 	return null;
 }
 
+function openSet(log: CardLog): number {
+	if (isFinishedLog(log)) return -1;
+	return log.sets.findIndex((s) => !s.doneAt);
+}
+
+export function nextSet(session: Session): { ref: LogRef; set: number } | null {
+	const last = lastDoneRef(session);
+	if (last) {
+		const logs = session.blocks[last.ref.block].logs;
+		for (let k = 1; k <= logs.length; k++) {
+			const li = (last.ref.log + k) % logs.length;
+			const set = openSet(logs[li]);
+			if (set >= 0) return { ref: { block: last.ref.block, log: li }, set };
+		}
+	}
+	for (let b = 0; b < session.blocks.length; b++) {
+		const logs = session.blocks[b].logs;
+		for (let l = 0; l < logs.length; l++) {
+			const set = openSet(logs[l]);
+			if (set >= 0) return { ref: { block: b, log: l }, set };
+		}
+	}
+	return null;
+}
+
 export function setsDone(session: Session): number {
 	return session.blocks.reduce(
 		(n, b) => n + b.logs.reduce((m, l) => m + l.sets.filter((s) => s.doneAt).length, 0),

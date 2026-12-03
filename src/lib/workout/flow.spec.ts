@@ -8,6 +8,7 @@ import {
 	createSession,
 	doOtherToo,
 	moveBlock,
+	nextSet,
 	orderChanged,
 	pickForSlot,
 	requiredDone,
@@ -145,6 +146,27 @@ describe('rest timer', () => {
 		const s = start(routine([card('bench-press', 2)], [card('barbell-row', 1)]));
 		s.blocks[0].logs[0].sets[0].doneAt = at(0);
 		expect(restAfterSet(s, { block: 0, log: 0 }, 0)).toBe(90);
+	});
+});
+
+describe('next set for the floating timer', () => {
+	it('names the next set of the same card, then the next card', () => {
+		const s = start(routine([card('bench-press', 2)], [card('barbell-row', 1)]));
+		expect(nextSet(s)).toEqual({ ref: { block: 0, log: 0 }, set: 0 });
+		toggleSet(s, { block: 0, log: 0 }, 0, at(0));
+		expect(nextSet(s)).toEqual({ ref: { block: 0, log: 0 }, set: 1 });
+		toggleSet(s, { block: 0, log: 0 }, 1, at(100));
+		expect(nextSet(s)).toEqual({ ref: { block: 1, log: 0 }, set: 0 });
+		toggleSet(s, { block: 1, log: 0 }, 0, at(300));
+		expect(nextSet(s)).toBeNull();
+	});
+
+	it('follows the round order inside a superset', () => {
+		const s = start(routine([card('bench-press', 2), card('barbell-row', 2)]));
+		toggleSet(s, { block: 0, log: 0 }, 0, at(0));
+		expect(nextSet(s)).toEqual({ ref: { block: 0, log: 1 }, set: 0 });
+		toggleSet(s, { block: 0, log: 1 }, 0, at(10));
+		expect(nextSet(s)).toEqual({ ref: { block: 0, log: 0 }, set: 1 });
 	});
 });
 
