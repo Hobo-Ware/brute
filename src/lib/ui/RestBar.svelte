@@ -10,9 +10,10 @@
 		now: number;
 		onshift: (seconds: number) => void;
 		onskip: () => void;
+		onfloat?: () => void;
 	}
 
-	let { endsAt, startedAt, now, onshift, onskip }: Props = $props();
+	let { endsAt, startedAt, now, onshift, onskip, onfloat }: Props = $props();
 
 	const left = $derived(Math.max(0, (endsAt - now) / 1000));
 	const total = $derived(Math.max(1, (endsAt - startedAt) / 1000));
@@ -39,12 +40,21 @@
 		<button type="button" class="chip" onclick={() => onshift(15)}>
 			{t('rest.plus')}
 		</button>
+		{#if onfloat}
+			<button type="button" class="chip float" onclick={onfloat} aria-label={t('rest.float')}>
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<rect x="3" y="5" width="18" height="14" rx="2" />
+					<rect x="12" y="11" width="7" height="6" rx="1" class="inner" />
+				</svg>
+			</button>
+		{/if}
 		<button type="button" class="chip skip" onclick={onskip}>{t('rest.skip')}</button>
 	</div>
 </div>
 
 <style>
 	.rest {
+		container-type: inline-size;
 		display: grid;
 		gap: 8px;
 		padding: 10px 12px;
@@ -71,7 +81,7 @@
 	.row {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: 4px;
 	}
 
 	.clock {
@@ -97,9 +107,46 @@
 
 	.chip {
 		min-height: 48px;
-		min-width: 52px;
-		padding: 0 10px;
+		min-width: 44px;
+		padding: 0 6px;
 		justify-content: center;
+	}
+
+	.float {
+		min-width: 44px;
+		padding: 0;
+	}
+
+	.float svg {
+		width: 20px;
+		height: 20px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linejoin: round;
+	}
+
+	.float .inner {
+		fill: currentColor;
+	}
+
+	@container (max-width: 320px) {
+		.row {
+			gap: 3px;
+		}
+
+		.time {
+			font-size: 21px;
+		}
+
+		.chip {
+			min-width: 40px;
+			padding: 0 4px;
+		}
+
+		.float {
+			min-width: 40px;
+		}
 	}
 
 	.skip {

@@ -15,6 +15,7 @@
 		logStarted,
 		moveBlock,
 		nextOpenRef,
+		nextSet,
 		pickForSlot,
 		rate,
 		reopenCard,
@@ -32,6 +33,7 @@
 	import { clock } from '#lib/ui/format.ts';
 	import WorkoutCard from '#lib/ui/WorkoutCard.svelte';
 	import RestBar from '#lib/ui/RestBar.svelte';
+	import { FloatTimer, canFloat, type FloatView } from '#lib/ui/floatTimer.ts';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import HistorySheet from '#lib/ui/HistorySheet.svelte';
 	import LibrarySheet from '#lib/ui/LibrarySheet.svelte';
@@ -50,6 +52,7 @@
 	let historyOpen = $state(false);
 	let pickRef = $state<LogRef | null>(null);
 	let pickOpen = $state(false);
+	let floatOk = $state(false);
 
 	const menuLog = $derived(
 		session && menuRef ? session.blocks[menuRef.block]?.logs[menuRef.log] : undefined
@@ -71,6 +74,35 @@
 		return new Date().toISOString();
 	}
 
+	function floatView(): FloatView | null {
+		const s = app.activeSession;
+		if (!s) return null;
+		const at = Date.now();
+		const up = nextSet(s);
+		const upLog = up ? s.blocks[up.ref.block].logs[up.ref.log] : undefined;
+		const next =
+			up && upLog ? t('rest.next', { name: cardTitle(upLog.card, lookup), set: up.set + 1 }) : '';
+		const end = s.restEndsAt ? Date.parse(s.restEndsAt) : null;
+		if (end === null || end <= at) {
+			return { label: t('rest.over'), time: t('rest.go'), ratio: 0, next, go: true };
+		}
+		const doneAt = lastDoneRef(s)?.at;
+		const start = doneAt ? Date.parse(doneAt) : at;
+		const left = (end - at) / 1000;
+		const total = Math.max(1, (end - start) / 1000);
+		return { label: t('rest.label'), time: clock(left), ratio: left / total, next, go: false };
+	}
+
+	const floater = new FloatTimer({
+		view: floatView,
+		onskip: () => {
+			const s = app.activeSession;
+			if (!s?.restEndsAt) return;
+			s.restEndsAt = null;
+			app.saveSession(s);
+		}
+	});
+
 	onMount(() => {
 		if (session?.restEndsAt && Date.parse(session.restEndsAt) <= Date.now()) {
 			session.restEndsAt = null;
@@ -91,6 +123,11 @@
 		rewake();
 		document.addEventListener('visibilitychange', rewake);
 
+		if (canFloat()) {
+			floatOk = true;
+			void floater.prepare();
+		}
+
 		const timer = setInterval(() => {
 			now = Date.now();
 			const s = app.activeSession;
@@ -102,10 +139,12 @@
 					if (app.settings.soundOn) chime();
 				}
 			}
+			floater.draw();
 		}, 250);
 
 		return () => {
 			clearInterval(timer);
+			void floater.close();
 			document.removeEventListener('visibilitychange', rewake);
 			void lock?.release().catch(() => undefined);
 		};
@@ -304,6 +343,7 @@
 								session.restEndsAt = null;
 								save();
 							}}
+							onfloat={floatOk ? () => void floater.show() : undefined}
 						/>
 					{/if}
 				</li>
