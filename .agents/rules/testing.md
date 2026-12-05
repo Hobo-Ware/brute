@@ -14,7 +14,8 @@ applyTo: '**/*.{spec,e2e}.ts'
   helpers. No mocks needed when dependencies are passed in.
 - **Playwright** (`tests/*.e2e.ts`): user flows on a 390x844 phone viewport.
   The `app` project runs against `vite preview`; the `cloud` project starts
-  `wrangler dev --local` with a local D1 and a Chromium virtual authenticator.
+  `wrangler dev --local` with a local D1 and no sign-in server, so it covers
+  only what needs no session.
 - Test behaviour, not implementation. Assert what the user or caller sees.
 - Tests use made-up data only. Nothing from `private/`.
 
@@ -54,4 +55,4 @@ wrong reason.
 - A behaviour claim (a screen shows some text, a drag works) needs the input
   driven in the running app and a screenshot you looked at.
 - A mocked test proves the code around the mock. Say what the mock replaced.
-- Say plainly what is not verified, such as passkey PRF on a real phone.
+- Say plainly what is not verified, such as the sign-in round trip through the real sign-in server.

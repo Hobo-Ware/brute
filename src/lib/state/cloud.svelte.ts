@@ -1,18 +1,13 @@
-import {
-	CloudCryptoError,
-	deriveKey,
-	open,
-	parseEnvelope,
-	prfSalt,
-	seal,
-	type Envelope
-} from '../cloud/crypto.ts';
+import { CloudCryptoError, open, parseEnvelope, seal, type Envelope } from '../cloud/crypto.ts';
 import { debounce } from '../cloud/debounce.ts';
+import { hobopassKey } from '../cloud/hobopassKey.ts';
+import { signInUrl } from '../cloud/signInUrl.ts';
 import type { Backup } from '../model/types.ts';
 import { readMeta, writeMeta } from '../storage/db.ts';
 import { app } from './app.svelte.ts';
 
-export type CloudFailure = 'failed' | 'none' | 'cancelled' | 'locked' | 'signedOut' | 'tooBig';
+export type CloudFailure =
+	'failed' | 'none' | 'cancelled' | 'locked' | 'signedOut' | 'tooBig' | 'exists';
 type Busy = 'on' | 'restore' | 'backup' | 'off';
 
 export class CloudError extends Error {
@@ -28,47 +23,47 @@ interface CloudRow {
 	encrypted: boolean;
 	lastBackupAt: string | null;
 	key: CryptoKey | null;
+	hobopass: boolean;
 }
 
 const UPLOAD_WAIT_MS = 3000;
 const BACKUP_URL = '/api/backup';
 
-async function makeClient() {
-	const [{ createAuthClient }, { passkeyClient }] = await Promise.all([
-		import('better-auth/client'),
-		import('@better-auth/passkey/client')
-	]);
-	return createAuthClient({ plugins: [passkeyClient()] });
+function leaveToSignIn(): CloudError {
+	window.location.assign(signInUrl(window.location.href));
+	return new CloudError('signedOut');
 }
 
-type Client = Awaited<ReturnType<typeof makeClient>>;
-type Extensions = NonNullable<
-	NonNullable<Parameters<Client['signIn']['passkey']>[0]>['extensions']
->;
-type AuthFailure = { code?: string };
-
-let client: ReturnType<typeof makeClient> | null = null;
-const getClient = () => (client ??= makeClient());
-
-const registerExtensions = (): Extensions => ({ prf: {} }) as unknown as Extensions;
-
-async function signInExtensions(): Promise<Extensions> {
-	return { prf: { eval: { first: await prfSalt() } } } as unknown as Extensions;
+async function ceremonyKey(): Promise<CryptoKey | null> {
+	try {
+		return await hobopassKey(navigator.credentials);
+	} catch (e) {
+		const cancelled =
+			e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'AbortError');
+		throw new CloudError(cancelled ? 'cancelled' : 'failed');
+	}
 }
 
-function prfOutput(result: object): ArrayBuffer | null {
-	if (!('webauthn' in result)) return null;
-	const webauthn = result.webauthn as {
-		clientExtensionResults?: { prf?: { results?: { first?: ArrayBuffer } } };
-	};
-	return webauthn.clientExtensionResults?.prf?.results?.first ?? null;
+interface Opened {
+	plain: string;
+	key: CryptoKey | null;
 }
 
-function authFailure(error: AuthFailure): CloudError {
-	const code = error.code ?? '';
-	return new CloudError(
-		code === 'AUTH_CANCELLED' || code.startsWith('ERROR_') ? 'cancelled' : 'failed'
-	);
+async function openWithAny(
+	envelope: Envelope,
+	keys: ReadonlyArray<CryptoKey | null>
+): Promise<Opened> {
+	if (!envelope.encrypted) return { plain: await open(envelope, null), key: null };
+	let failure: unknown = new CloudCryptoError('missing key');
+	for (const key of keys) {
+		if (!key) continue;
+		try {
+			return { plain: await open(envelope, key), key };
+		} catch (e) {
+			failure = e;
+		}
+	}
+	throw failure;
 }
 
 function request(method: 'PUT' | 'GET' | 'DELETE', body?: string): Promise<Response | null> {
@@ -89,7 +84,8 @@ class CloudState {
 	error = $state<CloudFailure | null>(null);
 
 	#key: CryptoKey | null = null;
-	#candidate: { key: CryptoKey | null; at: string | null } | null = null;
+	#hobopass = false;
+	#candidate: { key: CryptoKey | null; hobopass: boolean; at: string | null } | null = null;
 	#running: Promise<void> | null = null;
 	#rerun = false;
 
@@ -108,6 +104,7 @@ class CloudState {
 		this.encrypted = row?.encrypted === true;
 		this.lastBackupAt = row?.lastBackupAt ?? null;
 		this.#key = row?.key ?? null;
+		this.#hobopass = row?.hobopass === true;
 		this.error = null;
 		app.onFinish = () => this.#queued();
 	}
@@ -117,7 +114,8 @@ class CloudState {
 			enabled: this.enabled,
 			encrypted: this.encrypted,
 			lastBackupAt: this.lastBackupAt,
-			key: this.#key
+			key: this.#key,
+			hobopass: this.#hobopass
 		};
 		await writeMeta(app.db, 'cloud', row);
 	}
@@ -136,16 +134,7 @@ class CloudState {
 		}
 	}
 
-	async #signIn(): Promise<CryptoKey | null> {
-		const result = await (
-			await getClient()
-		).signIn.passkey({ extensions: await signInExtensions(), returnWebAuthnResponse: true });
-		if (result.error) throw authFailure(result.error as AuthFailure);
-		const output = prfOutput(result);
-		return output ? deriveKey(output) : null;
-	}
-
-	#sync(allowSignIn: boolean): Promise<void> {
+	#sync(interactive: boolean): Promise<void> {
 		if (this.#running) {
 			this.#rerun = true;
 			return this.#running;
@@ -153,48 +142,42 @@ class CloudState {
 		const loop = async () => {
 			do {
 				this.#rerun = false;
-				await this.#upload(allowSignIn);
+				await this.#upload(interactive);
 			} while (this.#rerun);
 		};
 		this.#running = loop().finally(() => (this.#running = null));
 		return this.#running;
 	}
 
-	async #upload(allowSignIn: boolean): Promise<void> {
+	async #upload(interactive: boolean): Promise<void> {
 		if (!this.enabled) return;
 		if (this.encrypted && !this.#key) throw new CloudError('failed');
+		const upgrade = this.encrypted && !this.#hobopass && interactive ? await ceremonyKey() : null;
+		const key = upgrade ?? this.#key;
 		const sentAt = new Date();
-		const envelope = await seal(
-			JSON.stringify(app.backup(sentAt)),
-			this.encrypted ? this.#key : null
-		);
+		const envelope = await seal(JSON.stringify(app.backup(sentAt)), this.encrypted ? key : null);
 		const body = JSON.stringify(envelope);
-		let res = await request('PUT', body);
-		if (res?.status === 401 && allowSignIn) {
-			await this.#signIn();
-			res = await request('PUT', body);
-		}
-		if (res?.status === 401) throw new CloudError('signedOut');
+		const res = await request('PUT', body);
+		if (res?.status === 401) throw interactive ? leaveToSignIn() : new CloudError('signedOut');
 		if (res?.status === 413) throw new CloudError('tooBig');
 		if (!res?.ok) throw new CloudError('failed');
+		if (upgrade) {
+			this.#key = upgrade;
+			this.#hobopass = true;
+		}
 		this.lastBackupAt = sentAt.toISOString();
 		await this.#persist();
 	}
 
 	turnOn(): Promise<unknown> {
 		return this.#perform('on', async () => {
-			const created = await (
-				await getClient()
-			).passkey.addPasskey({ createSession: true, extensions: registerExtensions() });
-			if (created.error) throw authFailure(created.error as AuthFailure);
-			let key: CryptoKey | null;
-			try {
-				key = await this.#signIn();
-			} catch (e) {
-				await request('DELETE');
-				throw e;
-			}
+			const existing = await request('GET');
+			if (existing?.status === 401) throw leaveToSignIn();
+			if (existing?.ok) throw new CloudError('exists');
+			if (existing?.status !== 404) throw new CloudError('failed');
+			const key = await ceremonyKey();
 			this.#key = key;
+			this.#hobopass = key !== null;
 			this.encrypted = key !== null;
 			this.enabled = true;
 			this.lastBackupAt = null;
@@ -209,8 +192,8 @@ class CloudState {
 
 	restore(): Promise<Backup | null> {
 		return this.#perform('restore', async () => {
-			const key = await this.#signIn();
 			const res = await request('GET');
+			if (res?.status === 401) throw leaveToSignIn();
 			if (res?.status === 404) throw new CloudError('none');
 			if (!res?.ok) throw new CloudError('failed');
 			const text = await res.text();
@@ -220,19 +203,24 @@ class CloudState {
 			} catch {
 				throw new CloudError('failed');
 			}
-			let plain: string;
+			const fresh = await ceremonyKey();
+			let opened: Opened;
 			try {
-				plain = await open(envelope, key);
+				opened = await openWithAny(envelope, [fresh, this.#key]);
 			} catch (e) {
 				throw new CloudError(e instanceof CloudCryptoError ? 'locked' : 'failed');
 			}
 			let backup: Backup;
 			try {
-				backup = app.parseImport(plain);
+				backup = app.parseImport(opened.plain);
 			} catch {
 				throw new CloudError('failed');
 			}
-			this.#candidate = { key, at: res.headers.get('x-backup-updated-at') };
+			this.#candidate = {
+				key: fresh ?? opened.key,
+				hobopass: fresh !== null || (opened.key !== null && this.#hobopass),
+				at: res.headers.get('x-backup-updated-at')
+			};
 			return backup;
 		});
 	}
@@ -242,6 +230,7 @@ class CloudState {
 		if (!candidate) return;
 		this.#candidate = null;
 		this.#key = candidate.key;
+		this.#hobopass = candidate.hobopass;
 		this.encrypted = candidate.key !== null;
 		this.lastBackupAt = candidate.at;
 		this.enabled = true;
@@ -250,18 +239,15 @@ class CloudState {
 
 	turnOff(): Promise<unknown> {
 		return this.#perform('off', async () => {
-			let res = await request('DELETE');
-			if (res?.status === 401) {
-				await this.#signIn();
-				res = await request('DELETE');
-			}
-			if (res?.status === 401) throw new CloudError('signedOut');
+			const res = await request('DELETE');
+			if (res?.status === 401) throw leaveToSignIn();
 			if (!res?.ok) throw new CloudError('failed');
 			this.#queued.cancel();
 			this.enabled = false;
 			this.encrypted = false;
 			this.lastBackupAt = null;
 			this.#key = null;
+			this.#hobopass = false;
 			await this.#persist();
 		});
 	}

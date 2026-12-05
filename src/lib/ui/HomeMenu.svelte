@@ -32,7 +32,8 @@
 		cancelled: 'cloud.errorCancelled',
 		locked: 'cloud.errorLocked',
 		signedOut: 'cloud.errorSignedOut',
-		tooBig: 'cloud.errorTooBig'
+		tooBig: 'cloud.errorTooBig',
+		exists: 'cloud.errorExists'
 	};
 
 	$effect(() => {

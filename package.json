@@ -48,8 +48,6 @@
 		"wrangler": "^4.170.0"
 	},
 	"dependencies": {
-		"@better-auth/passkey": "1.7.25",
-		"better-auth": "1.7.25",
 		"canvas-confetti": "^1.9.4",
 		"dexie": "^4.4.7",
 		"drizzle-orm": "0.45.4",

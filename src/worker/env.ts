@@ -1,20 +1,24 @@
-import type { Auth } from './auth.ts';
+export interface HobopassSession {
+	userId: string;
+	email: string | null;
+	emailVerified: boolean;
+}
+
+export interface HobopassBinding {
+	getSession(cookieHeader: string | null): Promise<HobopassSession | null>;
+}
 
 export interface Bindings {
 	DB: D1Database;
 	ASSETS: Fetcher;
-	AUTH_URL: string;
-	BETTER_AUTH_SECRET: string;
-	SIGNUP_LIMIT: RateLimit;
+	HOBOPASS: HobopassBinding;
+	APP_HOOK_SECRET?: string;
 }
-
-type AuthSession = Auth['$Infer']['Session'];
 
 export interface AppEnv {
 	Bindings: Bindings;
 	Variables: {
-		auth: Auth;
-		user: AuthSession['user'] | null;
+		user: { id: string } | null;
 		userId: string;
 	};
 }

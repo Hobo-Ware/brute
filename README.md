@@ -15,21 +15,22 @@ lift next time.
 - Track sets per leg or per arm, timed holds and cardio
 - Suggest your next weight or reps from what you lifted and how hard it felt
 - Keep a simple body diary on the Me tab: phases with calorie targets, daily weight and calories, measurements and a phase timeline
-- Work offline, with your data kept on your own phone, and optionally back it up with a passkey
+- Work offline, with your data kept on your own phone, and optionally back it up to your Hoboware account
 
 ## Privacy
 
 Everything you log stays on your phone, in the browser's own storage. There are
 no accounts unless you turn on cloud backup, no analytics and no third-party
-requests. Cloud backup signs you in with a passkey (no email), and when the
-passkey supports it, the backup is encrypted on your phone before upload.
+requests. Cloud backup signs you in through the shared Hoboware sign-in server
+(a passkey and a confirmed email), and when that passkey supports it, the backup
+is encrypted on your phone before upload.
 
 ## How it's built
 
 - SvelteKit and Svelte 5, built as static files, with an offline service worker
 - Dexie on IndexedDB for local data
 - A Cloudflare Worker that serves the app and the opt-in backup API (Hono,
-  better-auth passkeys, Drizzle on D1)
+  sessions from the shared Hoboware sign-in server, Drizzle on D1)
 - Vitest for logic, Playwright for flows on a phone-sized screen
 
 ## Run it
@@ -47,8 +48,18 @@ The full check before every push (CI runs the same on every pull request):
 bun run lint && bun run check && bun run test && bun run build && bun run test:e2e
 ```
 
-The cloud backup flows in `test:e2e` need a `.dev.vars` file with a local
-`BETTER_AUTH_SECRET=<any random string>`.
+## Configuration
+
+Sign-in belongs to the shared sign-in server, deployed as the `hobopass`
+Worker. This Worker binds it as `HOBOPASS` and reads the session from it.
+
+| Name              | Kind            | Purpose                                                                 |
+| ----------------- | --------------- | ----------------------------------------------------------------------- |
+| `HOBOPASS`        | service binding | Returns the session for a request's cookie.                             |
+| `APP_HOOK_SECRET` | secret          | Verifies the deleted-account notice sent to `/api/hobopass/account-deleted`. Without it the route answers 503. |
+
+Set the secret with `wrangler secret put APP_HOOK_SECRET`, using the same value
+as the sign-in server.
 
 ## Contributing
 

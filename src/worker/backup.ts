@@ -4,7 +4,8 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { createMiddleware } from 'hono/factory';
 import type { AppEnv } from './env.ts';
-import { backup, passkey, session, user } from './schema.ts';
+import { backup } from './schema.ts';
+import { deleteUserData } from './userData.ts';
 
 export const MAX_BODY_BYTES = 1_500_000;
 
@@ -74,13 +75,6 @@ backupRoutes.get('/', async (c) => {
 });
 
 backupRoutes.delete('/', async (c) => {
-	const userId = c.var.userId;
-	const db = drizzle(c.env.DB);
-	await db.batch([
-		db.delete(backup).where(eq(backup.userId, userId)),
-		db.delete(passkey).where(eq(passkey.userId, userId)),
-		db.delete(session).where(eq(session.userId, userId)),
-		db.delete(user).where(eq(user.id, userId))
-	]);
+	await deleteUserData(c.env.DB, c.var.userId);
 	return c.json({ deleted: true });
 });
