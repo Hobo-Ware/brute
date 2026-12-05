@@ -16,8 +16,8 @@ holds the routing map):
 
 - `ui.md` - Svelte screens and components, i18n, layout, motion, perf
 - `storage.md` - Dexie/IndexedDB, data versions, backup format and migrations
-- `worker.md` - the Cloudflare Worker: Hono, better-auth passkeys, Drizzle on
-  D1, deploys
+- `worker.md` - the Cloudflare Worker: Hono, the shared sign-in session, Drizzle
+  on D1, deploys
 - `pwa.md` - service worker, caching, app updates
 
 The product and technical spec is [docs/SPEC.md](docs/SPEC.md). Read the parts

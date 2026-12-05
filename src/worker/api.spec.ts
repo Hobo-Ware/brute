@@ -1,39 +1,38 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getPlatformProxy, type PlatformProxy } from 'wrangler';
-import { createAuth } from './auth.ts';
-import type { Bindings } from './env.ts';
+import type { Bindings, HobopassSession } from './env.ts';
 import { app } from './index.ts';
+
+const HOOK_SECRET = 'unit-test-hook-secret';
 
 let proxy: PlatformProxy<Bindings>;
 let env: Bindings;
+const sessions = new Map<string, HobopassSession>();
 
-async function sign(value: string, secret: string): Promise<string> {
-	const key = await crypto.subtle.importKey(
-		'raw',
-		new TextEncoder().encode(secret),
-		{ name: 'HMAC', hash: 'SHA-256' },
-		false,
-		['sign']
-	);
-	const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(value));
-	const signature = btoa(String.fromCharCode(...new Uint8Array(mac)));
-	return encodeURIComponent(`${value}.${signature}`);
+const fakeHobopass = {
+	getSession: (cookie: string | null) => Promise.resolve(sessions.get(cookie ?? '') ?? null)
+};
+
+function signedIn(session: Partial<HobopassSession> = {}): {
+	id: string;
+	headers: Record<string, string>;
+} {
+	const id = crypto.randomUUID();
+	const cookie = `hobopass=${crypto.randomUUID()}`;
+	sessions.set(cookie, {
+		userId: id,
+		email: `${id}@example.test`,
+		emailVerified: true,
+		...session
+	});
+	return { id, headers: { cookie } };
 }
 
-async function signedIn(): Promise<{ id: string; headers: Record<string, string> }> {
-	const context = await createAuth(env).$context;
-	const created = await context.internalAdapter.createUser(
-		{
-			email: `${crypto.randomUUID()}@users.brute.invalid`,
-			name: 'BRUTE',
-			emailVerified: false
-		},
-		{ method: 'passkey' }
-	);
-	const made = await context.internalAdapter.createSession(created.id);
-	const cookie = await sign(made.token, env.BETTER_AUTH_SECRET);
-	return { id: created.id, headers: { cookie: `better-auth.session_token=${cookie}` } };
+async function userRow(id: string): Promise<{ email: string; email_verified: number } | null> {
+	return env.DB.prepare('SELECT email, email_verified FROM user WHERE id = ?')
+		.bind(id)
+		.first<{ email: string; email_verified: number }>();
 }
 
 const envelope = (data = 'AAAA') =>
@@ -52,12 +51,7 @@ async function count(table: string, column: string, id: string): Promise<number>
 
 beforeAll(async () => {
 	proxy = await getPlatformProxy<Bindings>({ persist: false });
-	env = {
-		...proxy.env,
-		AUTH_URL: 'http://localhost:8788',
-		BETTER_AUTH_SECRET: 'unit-test-secret-that-is-long-enough-for-hmac',
-		SIGNUP_LIMIT: { limit: () => Promise.resolve({ success: true }) }
-	};
+	env = { ...proxy.env, HOBOPASS: fakeHobopass, APP_HOOK_SECRET: HOOK_SECRET };
 	const files = readdirSync('migrations')
 		.filter((f) => f.endsWith('.sql'))
 		.sort();
@@ -79,19 +73,33 @@ describe('backup API', () => {
 		}
 	});
 
-	it('refuses a cookie that was not signed by the server', async () => {
-		const { headers } = await signedIn();
-		const forged = { cookie: headers.cookie.replace(/\.[^.]*$/, '.AAAA') };
-		expect((await call('GET', forged)).status).toBe(401);
+	it('refuses a cookie the sign-in server does not know', async () => {
+		signedIn();
+		expect((await call('GET', { cookie: 'hobopass=forged' })).status).toBe(401);
+	});
+
+	it('refuses a session whose email is not confirmed', async () => {
+		const { id, headers } = signedIn({ email: null, emailVerified: false });
+		expect((await call('GET', headers)).status).toBe(401);
+		expect(await userRow(id)).toBeNull();
+	});
+
+	it('creates the user row on first sight and never twice', async () => {
+		const { id, headers } = signedIn();
+		expect(await userRow(id)).toBeNull();
+		expect((await call('GET', headers)).status).toBe(404);
+		expect(await userRow(id)).toEqual({ email: `${id}@example.test`, email_verified: 1 });
+		expect((await call('GET', headers)).status).toBe(404);
+		expect(await count('user', 'id', id)).toBe(1);
 	});
 
 	it('answers 404 when the user has no backup yet', async () => {
-		const { headers } = await signedIn();
+		const { headers } = signedIn();
 		expect((await call('GET', headers)).status).toBe(404);
 	});
 
 	it('stores a backup, returns it unchanged and replaces it on the next upload', async () => {
-		const { headers } = await signedIn();
+		const { headers } = signedIn();
 		const first = envelope('first');
 		expect((await call('PUT', headers, first)).status).toBe(200);
 		const got = await call('GET', headers);
@@ -104,7 +112,7 @@ describe('backup API', () => {
 	});
 
 	it('stores the plain fallback format', async () => {
-		const { id, headers } = await signedIn();
+		const { id, headers } = signedIn();
 		const plain = JSON.stringify({ v: 1, encrypted: false, gzip: true, data: 'AAAA' });
 		expect((await call('PUT', headers, plain)).status).toBe(200);
 		const row = await env.DB.prepare('SELECT encrypted, size FROM backup WHERE user_id = ?')
@@ -114,14 +122,14 @@ describe('backup API', () => {
 	});
 
 	it('keeps each user to their own backup', async () => {
-		const a = await signedIn();
-		const b = await signedIn();
+		const a = signedIn();
+		const b = signedIn();
 		await call('PUT', a.headers, envelope('mine'));
 		expect((await call('GET', b.headers)).status).toBe(404);
 	});
 
 	it('rejects bodies that are not a backup envelope', async () => {
-		const { headers } = await signedIn();
+		const { headers } = signedIn();
 		for (const body of [
 			'not json',
 			'[]',
@@ -135,7 +143,7 @@ describe('backup API', () => {
 	});
 
 	it('answers 413 for a body of 1,500,001 bytes and accepts one of exactly 1,500,000', async () => {
-		const { headers } = await signedIn();
+		const { headers } = signedIn();
 		const pad = (extra: number) => {
 			const bare = envelope('').length;
 			return envelope('x'.repeat(1_500_000 - bare + extra));
@@ -148,8 +156,8 @@ describe('backup API', () => {
 		expect((await call('PUT', headers, exact)).status).toBe(200);
 	});
 
-	it('deletes the backup, passkeys, sessions and the user', async () => {
-		const { id, headers } = await signedIn();
+	it('deletes the backup and the user, and the old auth rows with them', async () => {
+		const { id, headers } = signedIn();
 		await call('PUT', headers, envelope());
 		await env.DB.prepare(
 			'INSERT INTO passkey (id, public_key, user_id, credential_id, counter, device_type, backed_up) VALUES (?, ?, ?, ?, 0, ?, 1)'
@@ -159,9 +167,7 @@ describe('backup API', () => {
 		expect((await call('DELETE', headers)).status).toBe(200);
 		expect(await count('backup', 'user_id', id)).toBe(0);
 		expect(await count('passkey', 'user_id', id)).toBe(0);
-		expect(await count('session', 'user_id', id)).toBe(0);
 		expect(await count('user', 'id', id)).toBe(0);
-		expect((await call('GET', headers)).status).toBe(401);
 	});
 
 	it('never lets the browser cache an API answer', async () => {
@@ -169,42 +175,134 @@ describe('backup API', () => {
 		expect(res.status).toBe(404);
 		expect(res.headers.get('cache-control')).toBe('no-store');
 	});
+});
 
-	it('answers 429 on the two sign-up routes when the limiter says no', async () => {
-		const keys: string[] = [];
-		const limited = {
-			...env,
-			SIGNUP_LIMIT: {
-				limit: ({ key }: { key: string }) => {
-					keys.push(key);
-					return Promise.resolve({ success: false });
-				}
-			}
-		};
-		for (const path of [
-			'/api/auth/passkey/generate-register-options',
-			'/api/auth/passkey/verify-registration'
-		]) {
-			const res = await app.request(
-				path,
-				{
-					method: path.includes('verify') ? 'POST' : 'GET',
-					headers: { 'cf-connecting-ip': '203.0.113.7' }
-				},
-				limited
-			);
-			expect(res.status).toBe(429);
-			expect(await res.json()).toEqual({ error: 'rate_limited' });
-		}
-		expect(keys).toEqual(['203.0.113.7', '203.0.113.7']);
+async function hookSignature(body: string, secret: string, t: number): Promise<string> {
+	const key = await crypto.subtle.importKey(
+		'raw',
+		new TextEncoder().encode(secret),
+		{ name: 'HMAC', hash: 'SHA-256' },
+		false,
+		['sign']
+	);
+	const mac = new Uint8Array(
+		await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${t}.${body}`))
+	);
+	const hex = [...mac].map((b) => b.toString(16).padStart(2, '0')).join('');
+	return `t=${t},v1=${hex}`;
+}
+
+const nowSeconds = () => Math.floor(Date.now() / 1000);
+
+async function deleted(
+	userId: string,
+	options: { secret?: string; t?: number; bindings?: Bindings } = {}
+) {
+	const body = JSON.stringify({ type: 'account.deleted', userId, sentAt: nowSeconds() });
+	const signature = await hookSignature(
+		body,
+		options.secret ?? HOOK_SECRET,
+		options.t ?? nowSeconds()
+	);
+	return app.request(
+		'/api/hobopass/account-deleted',
+		{ method: 'POST', headers: { 'hobopass-signature': signature }, body },
+		options.bindings ?? env
+	);
+}
+
+describe('account deleted notice', () => {
+	it('deletes the backup and the user, and needs no session', async () => {
+		const { id, headers } = signedIn();
+		await call('PUT', headers, envelope());
+		expect(await count('backup', 'user_id', id)).toBe(1);
+		const res = await deleted(id);
+		expect(res.status).toBe(200);
+		expect(await count('backup', 'user_id', id)).toBe(0);
+		expect(await count('user', 'id', id)).toBe(0);
 	});
 
-	it('does not rate limit sign-in', async () => {
-		const limited = {
-			...env,
-			SIGNUP_LIMIT: { limit: () => Promise.resolve({ success: false }) }
-		};
-		const res = await app.request('/api/auth/passkey/generate-authenticate-options', {}, limited);
-		expect(res.status).toBe(200);
+	it('keeps every other user untouched', async () => {
+		const gone = signedIn();
+		const kept = signedIn();
+		await call('PUT', gone.headers, envelope());
+		await call('PUT', kept.headers, envelope());
+		expect((await deleted(gone.id)).status).toBe(200);
+		expect(await count('backup', 'user_id', kept.id)).toBe(1);
+		expect(await count('user', 'id', kept.id)).toBe(1);
+	});
+
+	it('answers 2xx again for a repeat and for a user it never knew', async () => {
+		const { id } = signedIn();
+		expect((await deleted(id)).status).toBe(200);
+		expect((await deleted(id)).status).toBe(200);
+		expect((await deleted(crypto.randomUUID())).status).toBe(200);
+	});
+
+	it('answers 401 for a signature made with another secret', async () => {
+		const { id, headers } = signedIn();
+		await call('PUT', headers, envelope());
+		expect((await deleted(id, { secret: 'another-secret' })).status).toBe(401);
+		expect(await count('backup', 'user_id', id)).toBe(1);
+	});
+
+	it('answers 401 when the body was changed after signing', async () => {
+		const { id, headers } = signedIn();
+		await call('PUT', headers, envelope());
+		const body = JSON.stringify({ type: 'account.deleted', userId: id, sentAt: nowSeconds() });
+		const signature = await hookSignature(body, HOOK_SECRET, nowSeconds());
+		const res = await app.request(
+			'/api/hobopass/account-deleted',
+			{ method: 'POST', headers: { 'hobopass-signature': signature }, body: `${body} ` },
+			env
+		);
+		expect(res.status).toBe(401);
+		expect(await count('backup', 'user_id', id)).toBe(1);
+	});
+
+	it('answers 401 without a signature header or with a malformed one', async () => {
+		const { id } = signedIn();
+		const body = JSON.stringify({ type: 'account.deleted', userId: id, sentAt: nowSeconds() });
+		const headerCases: Record<string, string>[] = [
+			{},
+			{ 'hobopass-signature': 'nonsense' },
+			{ 'hobopass-signature': 't=1,v1=zz' }
+		];
+		for (const headers of headerCases) {
+			const res = await app.request(
+				'/api/hobopass/account-deleted',
+				{ method: 'POST', headers, body },
+				env
+			);
+			expect(res.status).toBe(401);
+		}
+		expect(await count('user', 'id', id)).toBe(0);
+	});
+
+	it('answers 401 for a timestamp more than five minutes away', async () => {
+		const { id, headers } = signedIn();
+		await call('PUT', headers, envelope());
+		expect((await deleted(id, { t: nowSeconds() - 301 })).status).toBe(401);
+		expect((await deleted(id, { t: nowSeconds() + 301 })).status).toBe(401);
+		expect(await count('backup', 'user_id', id)).toBe(1);
+	});
+
+	it('answers 503 when the secret is not set', async () => {
+		const { id, headers } = signedIn();
+		await call('PUT', headers, envelope());
+		const res = await deleted(id, { bindings: { ...env, APP_HOOK_SECRET: undefined } });
+		expect(res.status).toBe(503);
+		expect(await count('backup', 'user_id', id)).toBe(1);
+	});
+
+	it('answers 400 for a signed body that is not an account deletion', async () => {
+		const body = JSON.stringify({ type: 'other', userId: 'x' });
+		const signature = await hookSignature(body, HOOK_SECRET, nowSeconds());
+		const res = await app.request(
+			'/api/hobopass/account-deleted',
+			{ method: 'POST', headers: { 'hobopass-signature': signature }, body },
+			env
+		);
+		expect(res.status).toBe(400);
 	});
 });

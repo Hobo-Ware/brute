@@ -30,10 +30,13 @@ upgrade loses their history for good.
 
 ## Cloud backup
 
-- Opt-in only. Passkey sign-up with no email.
-- With passkey PRF: PRF output goes through HKDF to a non-extractable AES-GCM
-  key kept in IndexedDB; data is gzipped, then encrypted. Without PRF the app
-  falls back to a plain gzip copy.
+- Opt-in only. Sign-in is the shared sign-in server's, not the app's.
+- The key comes from a PRF assertion the app runs itself on the shared sign-in's
+  passkey (`rpId` `hoboware.dev`, `src/lib/cloud/hobopassKey.ts`). PRF output
+  goes through HKDF to a non-extractable AES-GCM key kept in IndexedDB; data is
+  gzipped, then encrypted. Without PRF the app falls back to a plain gzip copy.
+- A key cached from the app's old own passkey keeps working until **Back up
+  now** re-seals with the new key and drops it.
 - The server caps a backup at 1.5 MB because D1 rows top out near 2 MB. Keep
   the payload compact.
 - Uploads are debounced. Tests wait for the upload to settle, never for a fixed

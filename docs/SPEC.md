@@ -12,7 +12,7 @@ This spec is the source of truth. "Must" means v1 does not ship without it.
 | Platform | Installable web app (PWA), phone first. Android Chrome is the main target, iOS Safari must also work. |
 | Data | Stored on the device. No analytics. The only server call is the opt-in cloud backup (section 10a). |
 | Offline | Everything works with no network after the first load. |
-| Backup | Export and import one JSON file, plus an opt-in cloud backup protected by a passkey. |
+| Backup | Export and import one JSON file, plus an opt-in cloud backup behind the shared Hoboware sign-in. |
 | Units | Kilograms only. |
 | Language | English interface. Names and notes accept any script, including Cyrillic. |
 | Theme | Light only. |
@@ -496,34 +496,52 @@ and targets, so editing a routine never rewrites history.
 Opt-in. The app works fully offline and never calls the server until the user
 turns this on.
 
-- **Turn on backup** creates a passkey (Face ID, fingerprint or screen lock).
-  There is no email and no password. The server keeps one user row, the passkey
-  public key and one backup per user.
+- **Sign-in** is not run by this app. The shared Hoboware sign-in server owns
+  accounts, passkeys and email confirmation, and this Worker reads the session
+  from it through the `HOBOPASS` service binding. A person without a confirmed
+  email counts as signed out. Whenever the phone has no session, **Turn on
+  backup**, **Back up now**, **Restore from backup** and **Turn off backup** send
+  it to the sign-in page and bring it back to the same page.
+- **Turn on backup** needs a session and an account with no backup yet (an
+  existing backup is restored, never overwritten). The server keeps one user row
+  per account, created the first time it sees the account, and one backup per
+  user.
 - **What is stored:** the same JSON that Export writes, gzipped and then sealed
   on the phone. The server holds `{ v: 1, encrypted: true, gzip: true, iv, data }`
   with base64 fields. It never sees the key.
-- **Encryption:** the key comes from the passkey's PRF extension, evaluated on a
-  fixed app salt (SHA-256 of `brute-backup-v1`), then HKDF-SHA-256 into an
-  AES-GCM 256 key. The key is non-extractable and kept in IndexedDB so uploads
-  need no prompt. A passkey synced by iCloud or Google gives the same key on a
-  new phone.
+- **Encryption:** the app runs a WebAuthn assertion itself on the shared
+  sign-in's passkey (`rpId` `hoboware.dev`, which `brute.hoboware.dev` may use)
+  and asks for the PRF extension on a fixed app salt (SHA-256 of
+  `brute-backup-v1`). The result goes through HKDF-SHA-256 into an AES-GCM 256
+  key. The assertion is used only for PRF, so the server never checks it or sees
+  the output. The key is non-extractable and kept in IndexedDB so uploads need no
+  prompt. A passkey synced by iCloud or Google gives the same key on a new phone.
+  The prompt appears on **Turn on backup**, **Restore from backup** and, once, on
+  **Back up now** for a phone that still holds a key from the app's old passkey.
+- **Old key:** backups sealed before the shared sign-in used a key from the
+  app's own passkey. A phone that still holds that key keeps uploading with it
+  until the next **Back up now**, which seals the backup with the new key and
+  drops the old one. **Restore from backup** reads an old backup with the old key
+  and adopts the new one. A phone with neither key shows the locked message.
 - **Fallback:** if the phone or passkey has no PRF, the backup is stored as
-  `{ v: 1, encrypted: false, gzip: true, data }`. It is then protected by the account only,
-  and the menu says so in one line.
+  `{ v: 1, encrypted: false, gzip: true, data }`. It is then protected by the
+  account only, and the menu says so in one line.
 - **When it uploads:** after each finished workout, debounced so a burst makes
   one upload, and on **Back up now**. A failed upload never blocks the workout
   flow. The menu shows the last error in one muted line.
-- **Restore:** **Restore from backup** signs in with the passkey, downloads and
-  decrypts, then shows the same preview as a file import with Merge or a
+- **Restore:** **Restore from backup** downloads the account's backup, asks for
+  the passkey, decrypts, then shows the same preview as a file import with Merge or a
   confirmed Replace. Backup turns on for that phone only after the import is
   applied.
-- **Turn off backup** deletes the backup, the passkeys, the sessions and the
-  user from the server.
+- **Turn off backup** deletes the backup and the user row from the server. The
+  account itself stays with the sign-in server.
+- **Account deleted:** when a person deletes their account, the sign-in server
+  posts a signed notice to `/api/hobopass/account-deleted`. The Worker checks
+  the HMAC signature (`APP_HOOK_SECRET`, five minute window), deletes that
+  user's backup and user row, and answers 2xx, also for an unknown user.
 - **Limits:** one backup per user, request body at most 1,500,000 bytes (a
   Cloudflare D1 row holds about 2 MB), which is why the JSON is gzipped first.
-  A bigger backup shows a message that points to the backup file. Sign-up
-  requests are rate limited to 10 a minute per address. A session lasts one
-  year. The service worker never caches or intercepts `/api/*`.
+  A bigger backup shows a message that points to the backup file. The service worker never caches or intercepts `/api/*`.
 - **No third parties:** the only requests are to the app's own origin.
 
 ## 10b. Me tab
@@ -582,7 +600,7 @@ A simple body diary. Numbers only: no food database, no meals.
 | Framework | SvelteKit with Svelte 5, TypeScript strict, `adapter-static` |
 | Package manager | bun |
 | Storage | IndexedDB (Dexie, or a similarly small wrapper) |
-| Cloud backup | Hono Worker, better-auth passkey plugin, Cloudflare D1 via drizzle-orm |
+| Cloud backup | Hono Worker, session from the shared sign-in server (`HOBOPASS` service binding), Cloudflare D1 via drizzle-orm |
 | PWA | SvelteKit service worker, web manifest, maskable icon |
 | Animation | Svelte's built-in motion and `animate:flip`, `canvas-confetti` |
 | Drag and drop | pointer events. A library is fine if it can do the superset snap |

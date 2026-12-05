@@ -20,7 +20,7 @@ anything here.
 | --- | --- |
 | App | SvelteKit 2, Svelte 5 runes, TypeScript strict, `adapter-static` to `build/` |
 | Local data | Dexie on IndexedDB (database `brute`) |
-| Cloud backup | Hono Worker, better-auth with the passkey plugin, Drizzle on D1 |
+| Cloud backup | Hono Worker, session from the shared sign-in server (`HOBOPASS` binding), Drizzle on D1 |
 | PWA | SvelteKit service worker, web manifest |
 | Tests | Vitest for logic, Playwright for flows at 390x844 |
 | Quality | Prettier, ESLint, `svelte-check`, `tsc` for the Worker |
@@ -37,7 +37,7 @@ src/
     model/         # types, exercise library, colors, factories
     state/         # app state in runes, planning and routine operations
     storage/       # Dexie database, backup export/import and migrations
-    cloud/         # passkey backup: crypto, debounce, timing
+    cloud/         # cloud backup: crypto, debounce, timing, sign-in link
     workout/       # active workout flow
     i18n/          # t(), en.ts, ru.ts
     ui/            # components and small UI helpers
@@ -65,8 +65,6 @@ bun run test:e2e  # playwright: app project + cloud project (wrangler dev --loca
 
 - In a fresh worktree run `bunx svelte-kit sync` first, or lint fails on
   missing generated types.
-- The cloud e2e project needs a gitignored `.dev.vars` with a local
-  `BETTER_AUTH_SECRET`.
 - Read a gate's exit code directly (`cmd > log 2>&1; echo $?`), never through a
   pipe.
 

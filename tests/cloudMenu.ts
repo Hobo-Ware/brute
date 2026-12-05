@@ -32,6 +32,7 @@ async function seedCloud(page: Page, encrypted: boolean): Promise<void> {
 				value: {
 					enabled: true,
 					encrypted: isEncrypted,
+					hobopass: true,
 					lastBackupAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
 					key
 				}

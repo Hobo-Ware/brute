@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
 
 const CLOUD_PORT = 8788;
@@ -7,9 +6,7 @@ const CLOUD_ARGS = [
 	'--local',
 	`--persist-to ${CLOUD_STATE}`,
 	`--port ${CLOUD_PORT}`,
-	`--local-upstream localhost:${CLOUD_PORT}`,
-	`--var AUTH_URL:http://localhost:${CLOUD_PORT}`,
-	`--var BETTER_AUTH_SECRET:${randomUUID()}${randomUUID()}`
+	`--local-upstream localhost:${CLOUD_PORT}`
 ].join(' ');
 
 export default defineConfig({
