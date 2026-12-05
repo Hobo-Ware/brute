@@ -190,7 +190,7 @@ test('choosing the same phase again changes nothing', async ({ page }) => {
 	await expect(page.locator('.phase-card')).toHaveCount(1);
 });
 
-test('Routines shows one focus card with the phase and it opens Me', async ({ page }) => {
+test('Routines shows one focus button with the phase and it opens Me', async ({ page }) => {
 	await importBackup(page, withDiary(demoBackup()));
 	await open(page, '/routines');
 	const focus = page.getByRole('link', { name: 'Current phase: Maintenance' });
@@ -206,7 +206,7 @@ test('Routines shows one focus card with the phase and it opens Me', async ({ pa
 	);
 });
 
-test('Routines has no focus card before a phase is chosen', async ({ page }) => {
+test('Routines has no focus button before a phase is chosen', async ({ page }) => {
 	await importBackup(page, demoBackup());
 	await open(page, '/routines');
 	await expect(page.getByRole('heading', { name: 'Routines' })).toBeVisible();
