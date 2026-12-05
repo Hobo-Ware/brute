@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/state/app.svelte.ts';
@@ -15,6 +16,7 @@
 	const routine = $derived(session ? app.routineMap.get(session.routineId) : undefined);
 	const lookup = (exerciseId: string) => app.exercise(exerciseId);
 	let orderKept = $state(false);
+	let confirmDelete = $state(false);
 
 	const logs = $derived(session ? session.blocks.flatMap((b) => b.logs) : []);
 	const upgrades = $derived(
@@ -44,6 +46,13 @@
 		applyOrder($state.snapshot(session), routine);
 		app.saveRoutine(routine);
 		orderKept = true;
+	}
+
+	async function deleteWorkout() {
+		if (!session) return;
+		const sessionId = session.id;
+		await goto(resolve('/'), { replaceState: true });
+		app.deleteFinishedSession(sessionId);
 	}
 </script>
 
@@ -116,6 +125,22 @@
 		{/if}
 
 		<a class="btn primary big" href={resolve('/')}>{t('summary.back')}</a>
+
+		{#if confirmDelete}
+			<p>{t('summary.deleteAsk')}</p>
+			<div class="row-actions">
+				<button type="button" class="btn" onclick={() => (confirmDelete = false)}>
+					{t('summary.keep')}
+				</button>
+				<button type="button" class="btn danger" onclick={deleteWorkout}>
+					{t('summary.delete')}
+				</button>
+			</div>
+		{:else}
+			<button type="button" class="btn danger" onclick={() => (confirmDelete = true)}>
+				{t('summary.deleteWorkout')}
+			</button>
+		{/if}
 	</div>
 {/if}
 
@@ -231,5 +256,11 @@
 
 	.logs li.skipped {
 		opacity: 0.6;
+	}
+
+	.row-actions {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
 	}
 </style>

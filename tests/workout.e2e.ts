@@ -243,6 +243,43 @@ test('starting the same routine again shows suggested weights and messages', asy
 	).toBeVisible();
 });
 
+function savedSessionCount(page: Page): Promise<number> {
+	return page.evaluate(async () => {
+		const req = indexedDB.open('brute');
+		const db: IDBDatabase = await new Promise((r) => (req.onsuccess = () => r(req.result)));
+		const count: number = await new Promise((r) => {
+			const q = db.transaction('sessions').objectStore('sessions').count();
+			q.onsuccess = () => r(q.result);
+		});
+		db.close();
+		return count;
+	});
+}
+
+test('a finished workout can be deleted from its summary', async ({ page }) => {
+	await importBackup(page, demoBackup());
+	await startRoutine(page, 'Quick Pull');
+	await tapSet(page, 'Lat Pulldown', 1);
+	await page.getByRole('button', { name: 'Finish workout' }).click();
+	await page.getByRole('button', { name: 'Finish and see summary' }).click();
+	await expect(page).toHaveURL(/\/summary/);
+
+	await open(page, '/');
+	await page.getByRole('link', { name: 'See summary' }).click();
+	await page.getByRole('button', { name: 'Delete workout' }).click();
+	await page.getByRole('button', { name: 'Keep it' }).click();
+	await expect(page.getByRole('heading', { name: 'Quick Pull' })).toBeVisible();
+	await page.getByRole('button', { name: 'Delete workout' }).click();
+	await page.getByRole('button', { name: 'Delete', exact: true }).click();
+
+	await expect(page).toHaveURL(/\/app\/$/);
+	await expect(page.getByRole('link', { name: 'See summary' })).toHaveCount(0);
+	await expect.poll(() => savedSessionCount(page)).toBe(0);
+	await page.reload();
+	await expect(page.getByRole('button', { name: 'Start a different routine' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'See summary' })).toHaveCount(0);
+});
+
 function savedWorkoutOpen(page: Page): Promise<boolean> {
 	return page.evaluate(async () => {
 		const req = indexedDB.open('brute');
