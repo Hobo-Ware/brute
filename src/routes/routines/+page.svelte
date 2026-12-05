@@ -26,23 +26,19 @@
 
 <header class="top">
 	<h1>{t('routines.title')}</h1>
-</header>
-
-{#if app.currentPhase}
-	<a
-		class="focus card"
-		href={resolve('/me')}
-		style:--accent={phaseColor(app.currentPhase.kind)}
-		aria-label={t('routines.phase', { name: phaseName(app.currentPhase.kind) })}
-	>
-		<span class="swatch" aria-hidden="true"></span>
-		<span class="text">
+	{#if app.currentPhase}
+		<a
+			class="focus"
+			href={resolve('/me')}
+			style:--accent={phaseColor(app.currentPhase.kind)}
+			aria-label={t('routines.phase', { name: phaseName(app.currentPhase.kind) })}
+		>
 			<span class="eyebrow">{t('routines.focus')}</span>
-			<span class="name">{phaseName(app.currentPhase.kind)}</span>
-		</span>
-		<span class="go" aria-hidden="true">→</span>
-	</a>
-{/if}
+			<span class="phase">{phaseName(app.currentPhase.kind)}</span>
+			<span aria-hidden="true">→</span>
+		</a>
+	{/if}
+</header>
 
 <section class="list" aria-label={t('routines.list')}>
 	{#each app.routines as routine (routine.id)}
@@ -86,27 +82,41 @@
 
 <style>
 	.top {
-		display: flex;
-		align-items: center;
+		display: grid;
+		justify-items: start;
+		gap: 8px;
 		min-height: 56px;
-		margin-bottom: 12px;
+		margin-bottom: 16px;
 	}
 
 	.focus {
-		display: flex;
+		display: inline-flex;
 		align-items: center;
-		gap: 14px;
-		min-height: 76px;
-		margin-bottom: 16px;
-		padding: 12px 16px;
-		background: #fff1c7;
-		color: inherit;
+		gap: 8px;
+		max-width: 100%;
+		min-height: 40px;
+		padding: 4px 14px;
+		border: var(--border);
+		border-radius: 999px;
+		background: var(--accent);
+		color: var(--on-accent);
+		font-size: 15px;
 		text-decoration: none;
 		transition: transform 120ms var(--ease);
 	}
 
 	.focus:active {
-		transform: scale(0.98);
+		transform: scale(0.96);
+	}
+
+	.focus .eyebrow {
+		font-size: 11px;
+		opacity: 0.75;
+	}
+
+	.phase {
+		font-weight: 800;
+		overflow-wrap: anywhere;
 	}
 
 	.list {
