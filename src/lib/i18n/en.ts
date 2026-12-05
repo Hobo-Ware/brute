@@ -80,6 +80,10 @@ export const en = {
 	'summary.orderSaved': 'Order saved in the routine',
 	'summary.keepOrder': 'Keep this order in the routine',
 	'summary.back': 'Back to This week',
+	'summary.deleteWorkout': 'Delete workout',
+	'summary.deleteAsk': 'Delete this workout? It leaves your history and next suggestions for good.',
+	'summary.keep': 'Keep it',
+	'summary.delete': 'Delete',
 
 	'workout.none': 'No workout running',
 	'workout.noneHint': 'Start one from This week.',

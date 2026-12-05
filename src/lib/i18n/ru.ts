@@ -88,6 +88,11 @@ export const ru: Record<Key, Message> = {
 	'summary.orderSaved': 'Порядок сохранён в программе',
 	'summary.keepOrder': 'Оставить этот порядок в программе',
 	'summary.back': 'К неделе',
+	'summary.deleteWorkout': 'Удалить тренировку',
+	'summary.deleteAsk':
+		'Удалить тренировку? Она навсегда пропадёт из истории и следующих подсказок.',
+	'summary.keep': 'Оставить',
+	'summary.delete': 'Удалить',
 
 	'workout.none': 'Тренировки нет',
 	'workout.noneHint': 'Начни её на вкладке «Неделя».',

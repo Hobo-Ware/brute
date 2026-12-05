@@ -473,6 +473,8 @@ and targets, so editing a routine never rewrites history.
 
 - Every card has a **History** sheet: past sessions for its progress key, with
   date, weight, reps and rating.
+- A finished workout's summary has **Delete workout**. After a confirm it
+  removes that session for good: it leaves history and the next suggestions.
 - **Export** downloads a `Backup` JSON file. **Import** validates the whole
   file first, shows what it holds, and offers **Merge** (add by ID, keep what is
   already here) or **Replace** (after a clear confirm). A bad file changes

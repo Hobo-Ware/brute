@@ -267,6 +267,12 @@ class AppState {
 		this.saveSettings({ activeSessionId: null });
 	}
 
+	deleteFinishedSession(id: string): void {
+		this.sessions = this.sessions.filter((s) => s.id !== id || !s.finishedAt);
+		void this.#queue(() => this.db.sessions.delete(id));
+		this.onFinish?.();
+	}
+
 	backup(now = new Date()): Backup {
 		return toBackup(
 			{
