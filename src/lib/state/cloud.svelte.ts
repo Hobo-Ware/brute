@@ -1,7 +1,7 @@
 import { CloudCryptoError, open, parseEnvelope, seal, type Envelope } from '../cloud/crypto.ts';
 import { debounce } from '../cloud/debounce.ts';
 import { hobopassKey } from '../cloud/hobopassKey.ts';
-import { signInUrl } from '../cloud/signInUrl.ts';
+import { signInUrl, signOutUrl } from '../cloud/signInUrl.ts';
 import type { Backup } from '../model/types.ts';
 import { readMeta, writeMeta } from '../storage/db.ts';
 import { app } from './app.svelte.ts';
@@ -235,6 +235,10 @@ class CloudState {
 		this.lastBackupAt = candidate.at;
 		this.enabled = true;
 		await this.#persist();
+	}
+
+	signOut(): void {
+		window.location.assign(signOutUrl(window.location.href));
 	}
 
 	turnOff(): Promise<unknown> {

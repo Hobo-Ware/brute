@@ -392,6 +392,7 @@ export const en = {
 	'cloud.encrypted': 'Encrypted on this phone',
 	'cloud.notEncrypted': "Your phone can't encrypt the backup. It's protected by your account only.",
 	'cloud.backUpNow': 'Back up now',
+	'cloud.signOut': 'Sign out',
 	'cloud.working': 'Working...',
 	'cloud.turnOff': 'Turn off backup',
 	'cloud.turnOffAsk': 'This deletes the backup from the server.',
