@@ -29,6 +29,34 @@ export const ru: Record<Key, Message> = {
 	'home.startTitle': 'Начать тренировку',
 	'home.moveTitle': 'Перенести на',
 	'home.swapWith': '{day} (поменять с {name})',
+	'home.nextWeek': 'Через неделю',
+	'home.lastWeek': 'Неделю назад',
+	'home.inWeeks': {
+		one: 'Через {count} неделю',
+		few: 'Через {count} недели',
+		many: 'Через {count} недель',
+		other: 'Через {count} недели'
+	},
+	'home.weeksAgo': {
+		one: '{count} неделю назад',
+		few: '{count} недели назад',
+		many: '{count} недель назад',
+		other: '{count} недели назад'
+	},
+	'home.today': 'Сегодня',
+	'home.view': 'Вид',
+	'home.view.week': 'Неделя',
+	'home.view.month': 'Месяц',
+	'home.prev.week': 'Предыдущая неделя',
+	'home.prev.month': 'Предыдущий месяц',
+	'home.next.week': 'Следующая неделя',
+	'home.next.month': 'Следующий месяц',
+	'home.monthDone': {
+		one: '{count} тренировка за месяц',
+		few: '{count} тренировки за месяц',
+		many: '{count} тренировок за месяц',
+		other: '{count} тренировки за месяц'
+	},
 	'stat.time': 'Время',
 	'stat.sets': 'Подходы',
 	'stat.volume': 'Объём',

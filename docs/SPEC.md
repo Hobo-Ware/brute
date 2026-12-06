@@ -63,7 +63,16 @@ A small menu on the home screen holds backup, restore and the cloud backup.
 
 ## 4. This week
 
-- A strip of 7 days, current week only. No month view.
+- A strip of 7 days, starting on the current week. Swipe it left or right, or
+  tap the arrows, to see the next or previous week. A **Today** button goes
+  back to the current week.
+- A **Week / Month** switch under the title shows the whole month as an
+  overview: a check in the routine's color on a finished day, a small dot on a
+  planned day and a striped ring on a missed one. Tap a day to open its week.
+  Swipe or tap the arrows to change month.
+- Future weeks can be planned like the current week. Past weeks show only
+  finished workouts: no plans and no "missed", since the usual week may have
+  changed since then.
 - A planned day shows a pill with the routine's name and color.
 - A finished day shows a check. A past planned day with no workout shows
   "missed".

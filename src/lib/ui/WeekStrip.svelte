@@ -1,19 +1,24 @@
 <script lang="ts">
-	import { app } from '../state/app.svelte.ts';
+	import { fly } from 'svelte/transition';
 	import { canDrag, canDrop, type DayInfo } from '../state/plan.ts';
 	import { weekdayName } from '../i18n/dates.ts';
 	import { t } from '../i18n/index.svelte.ts';
 	import { LONG_PRESS_MS } from './sortable.svelte.ts';
 	import { vibrate } from './feedback.ts';
+	import { dayLabel } from './dayLabel.ts';
+	import { routineColor, routineName } from './routineLook.ts';
+	import { swipe } from './swipe.ts';
 
 	interface Props {
 		days: DayInfo[];
 		selected: string;
 		onselect: (day: DayInfo) => void;
 		onmove: (from: DayInfo, to: DayInfo) => void;
+		onswipe: (step: 1 | -1) => void;
+		direction: number;
 	}
 
-	let { days, selected, onselect, onmove }: Props = $props();
+	let { days, selected, onselect, onmove, onswipe, direction }: Props = $props();
 
 	let dragFrom = $state<DayInfo | null>(null);
 	let overDay = $state<string | null>(null);
@@ -22,25 +27,6 @@
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let start = { x: 0, y: 0 };
 	let strip: HTMLDivElement | undefined = $state();
-
-	function colorOf(id: string | null): string {
-		return (id && app.routineMap.get(id)?.color) || '#E6E0D6';
-	}
-
-	function nameOf(id: string | null): string {
-		return (id && app.routineMap.get(id)?.name) || '';
-	}
-
-	function dayLabel(day: DayInfo): string {
-		const params = {
-			wd: weekdayName(day.index, 'short'),
-			n: Number(day.day.slice(8)),
-			name: day.finished ? day.finished.routineName : nameOf(day.routineId)
-		};
-		if (day.finished) return t('strip.done', params);
-		if (!day.routineId) return t('strip.rest', params);
-		return t(day.missed ? 'strip.plannedMissed' : 'strip.planned', params);
-	}
 
 	function press(event: PointerEvent, day: DayInfo) {
 		if (event.button !== 0 || !canDrag(day)) return;
@@ -118,61 +104,72 @@
 	}
 </script>
 
-<div
-	class="strip"
-	bind:this={strip}
-	role="listbox"
-	aria-label={t('strip.label')}
-	class:dragging={!!dragFrom}
->
-	{#each days as day (day.day)}
-		{@const valid = dragFrom ? canDrop(dragFrom, day) : false}
-		<button
-			type="button"
-			role="option"
-			class="day"
-			class:today={day.today}
-			class:past={day.past}
-			class:over={overDay === day.day && valid}
-			class:target={valid}
-			aria-selected={selected === day.day}
-			aria-label={dayLabel(day)}
-			data-day={day.day}
-			onclick={() => tap(day)}
-			onpointerdown={(e) => press(e, day)}
+<div class="pager" use:swipe={{ onswipe, ignore: () => dragFrom !== null }}>
+	{#key days[0]?.day}
+		<div
+			class="strip"
+			bind:this={strip}
+			role="listbox"
+			aria-label={t('strip.label')}
+			class:dragging={!!dragFrom}
+			in:fly={{ x: direction * 40, duration: direction ? 200 : 0 }}
 		>
-			<span class="wd">{weekdayName(day.index, 'narrow')}</span>
-			<span class="num">{Number(day.day.slice(8))}</span>
-			<span class="slot">
-				{#if day.finished}
-					<span class="done" style:--accent={day.finished.color} aria-hidden="true">
-						<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+			{#each days as day (day.day)}
+				{@const valid = dragFrom ? canDrop(dragFrom, day) : false}
+				<button
+					type="button"
+					role="option"
+					class="day"
+					class:today={day.today}
+					class:past={day.past}
+					class:over={overDay === day.day && valid}
+					class:target={valid}
+					aria-selected={selected === day.day}
+					aria-label={dayLabel(day)}
+					data-day={day.day}
+					onclick={() => tap(day)}
+					onpointerdown={(e) => press(e, day)}
+				>
+					<span class="wd">{weekdayName(day.index, 'narrow')}</span>
+					<span class="num">{Number(day.day.slice(8))}</span>
+					<span class="slot">
+						{#if day.finished}
+							<span class="done" style:--accent={day.finished.color} aria-hidden="true">
+								<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+							</span>
+						{:else if day.routineId}
+							<span
+								class="pill"
+								class:missed={day.missed}
+								class:lifted={dragFrom?.day === day.day}
+								style:--accent={routineColor(day.routineId)}
+								style:translate={dragFrom?.day === day.day
+									? `${offset.x}px ${offset.y}px`
+									: undefined}
+								data-pill={day.day}
+							>
+								<span class="pill-text">{routineName(day.routineId)}</span>
+							</span>
+							{#if day.missed}<span class="missed-label">{t('strip.missed')}</span>{/if}
+						{:else if day.past}
+							<span class="rest" aria-hidden="true"></span>
+						{:else}
+							<span class="plus" aria-hidden="true">
+								<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+							</span>
+						{/if}
 					</span>
-				{:else if day.routineId}
-					<span
-						class="pill"
-						class:missed={day.missed}
-						class:lifted={dragFrom?.day === day.day}
-						style:--accent={colorOf(day.routineId)}
-						style:translate={dragFrom?.day === day.day ? `${offset.x}px ${offset.y}px` : undefined}
-						data-pill={day.day}
-					>
-						<span class="pill-text">{nameOf(day.routineId)}</span>
-					</span>
-					{#if day.missed}<span class="missed-label">{t('strip.missed')}</span>{/if}
-				{:else if day.past}
-					<span class="rest" aria-hidden="true"></span>
-				{:else}
-					<span class="plus" aria-hidden="true">
-						<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
-					</span>
-				{/if}
-			</span>
-		</button>
-	{/each}
+				</button>
+			{/each}
+		</div>
+	{/key}
 </div>
 
 <style>
+	.pager {
+		touch-action: pan-y;
+	}
+
 	.strip {
 		display: grid;
 		grid-template-columns: repeat(7, minmax(0, 1fr));

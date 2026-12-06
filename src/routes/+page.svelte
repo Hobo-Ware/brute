@@ -2,13 +2,31 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { app } from '#lib/state/app.svelte.ts';
-	import { localDay, setOverride, setUsual, weekStart } from '#lib/state/dates.ts';
-	import { weekdayName } from '#lib/i18n/dates.ts';
+	import {
+		addDays,
+		firstOfMonth,
+		localDay,
+		parseDay,
+		setOverride,
+		setUsual,
+		weekOffset,
+		weekStart
+	} from '#lib/state/dates.ts';
+	import { monthName, weekdayName } from '#lib/i18n/dates.ts';
 	import { cap, t } from '#lib/i18n/index.svelte.ts';
-	import { canDrop, movePlan, weekView, type DayInfo } from '#lib/state/plan.ts';
+	import {
+		canDrop,
+		monthView,
+		movePlan,
+		weekView,
+		type DayInfo,
+		type MonthDay
+	} from '#lib/state/plan.ts';
 	import { setsDone, volumeG } from '#lib/workout/flow.ts';
 	import WeekStrip from '#lib/ui/WeekStrip.svelte';
+	import MonthGrid from '#lib/ui/MonthGrid.svelte';
 	import RoutinePicker from '#lib/ui/RoutinePicker.svelte';
 	import HomeMenu from '#lib/ui/HomeMenu.svelte';
 	import InstallCard from '#lib/ui/InstallCard.svelte';
@@ -16,8 +34,25 @@
 	import { cardTitle, targetSummary } from '#lib/ui/cardText.ts';
 	import { dayMonth, duration, tonnesParts } from '#lib/ui/format.ts';
 
+	type View = 'week' | 'month';
+	const VIEWS: View[] = ['week', 'month'];
+	const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+	function initialAt(): string | null {
+		const at = page.url.searchParams.get('at');
+		return at && DAY_PATTERN.test(at) ? at : null;
+	}
+
 	let now = $state(new Date());
-	let selected = $state(localDay(new Date()));
+
+	function isCurrent(of: View, d: Date): boolean {
+		if (of === 'week') return weekOffset(now, d) === 0;
+		return firstOfMonth(d).getTime() === firstOfMonth(now).getTime();
+	}
+	let view = $state<View>(page.url.searchParams.get('view') === 'month' ? 'month' : 'week');
+	let at = $state(initialAt());
+	let direction = $state(0);
+	let selected = $state(initialAt() ?? localDay(new Date()));
 	let menuOpen = $state(false);
 	let planOpen = $state(false);
 	let startOpen = $state(false);
@@ -28,14 +63,84 @@
 		return () => clearInterval(tick);
 	});
 
-	const week = $derived(weekStart(now));
-	const days = $derived(weekView(app.schedule, app.sessions, now));
-	const day = $derived(days.find((d) => d.day === selected) ?? days[0]);
+	const shown = $derived(at ? parseDay(at) : now);
+	const week = $derived(weekStart(shown));
+	const days = $derived(weekView({ schedule: app.schedule, sessions: app.sessions, now, shown }));
+	const monthDays = $derived(
+		view === 'month'
+			? monthView({ schedule: app.schedule, sessions: app.sessions, now, shown })
+			: []
+	);
+	const day = $derived(
+		days.find((d) => d.day === selected) ?? days.find((d) => d.today) ?? days[0]
+	);
 	const routine = $derived(day.routineId ? app.routineMap.get(day.routineId) : undefined);
 	const lookup = (id: string) => app.exercise(id);
-	const range = $derived(`${dayMonth(days[0].day)} - ${dayMonth(days[6].day)}`);
+	const offset = $derived(weekOffset(now, shown));
+	const current = $derived(isCurrent(view, shown));
+	const title = $derived.by(() => {
+		if (view === 'month') return cap(monthName(shown));
+		if (offset === 0) return t('home.title');
+		if (offset === 1) return t('home.nextWeek');
+		if (offset === -1) return t('home.lastWeek');
+		return offset > 0
+			? t('home.inWeeks', { count: offset })
+			: t('home.weeksAgo', { count: -offset });
+	});
+	const subtitle = $derived(
+		view === 'month'
+			? String(shown.getFullYear())
+			: `${dayMonth(days[0].day)} - ${dayMonth(days[6].day)}`
+	);
+	const monthDone = $derived(monthDays.filter((d) => d.inMonth && d.finished).length);
 	const volume = $derived(day.finished ? tonnesParts(volumeG(day.finished, lookup)) : ['', '']);
 	const reminder = $derived(app.exportReminderDue(now));
+
+	function show(nextView: View, nextShown: Date | null) {
+		view = nextView;
+		at = !nextShown || isCurrent(nextView, nextShown) ? null : localDay(nextShown);
+		const query = [nextView === 'month' ? 'view=month' : '', at ? `at=${at}` : '']
+			.filter(Boolean)
+			.join('&');
+		const target = query ? resolve(`/?${query}`) : resolve('/');
+		void goto(target, { shallow: true, replace: true, state: page.state });
+	}
+
+	function step(by: 1 | -1) {
+		direction = by;
+		if (view === 'month') {
+			show('month', firstOfMonth(shown, by));
+			return;
+		}
+		const next = addDays(parseDay(day.day), 7 * by);
+		show('week', next);
+		const today = localDay(now);
+		selected = weekStart(next) === weekStart(now) ? today : localDay(next);
+	}
+
+	function goToday() {
+		direction = 0;
+		selected = localDay(now);
+		show(view, null);
+	}
+
+	function switchView(next: View) {
+		if (next === view) return;
+		direction = 0;
+		if (next === 'month') {
+			show('month', parseDay(day.day));
+			return;
+		}
+		const firstDay = current ? now : firstOfMonth(shown);
+		selected = localDay(firstDay);
+		show('week', firstDay);
+	}
+
+	function openDay(d: MonthDay) {
+		direction = 0;
+		selected = d.day;
+		show('week', parseDay(d.day));
+	}
 
 	function pickDay(d: DayInfo) {
 		selected = d.day;
@@ -63,8 +168,13 @@
 
 <header class="top">
 	<div>
-		<h1>{t('home.title')}</h1>
-		<p class="range muted">{range}</p>
+		<h1>{title}</h1>
+		<div class="range-row">
+			<p class="range muted">{subtitle}</p>
+			{#if !current}
+				<button type="button" class="chip today" onclick={goToday}>{t('home.today')}</button>
+			{/if}
+		</div>
 	</div>
 	<button
 		type="button"
@@ -92,110 +202,147 @@
 	</button>
 {/if}
 
-<WeekStrip {days} {selected} onselect={pickDay} onmove={move} />
-
-<section class="preview card" style:--accent={day.finished?.color ?? routine?.color ?? '#E6E0D6'}>
-	<header class="ph">
-		<span class="eyebrow">
-			{day.today
-				? t('home.dayToday', { day: cap(weekdayName(day.index, 'long')) })
-				: cap(weekdayName(day.index, 'long'))}
-		</span>
-		<h2>
-			{#if day.finished}
-				{day.finished.routineName}
-			{:else if routine}
-				{routine.name || t('home.untitled')}
-			{:else}
-				{t('home.rest')}
-			{/if}
-		</h2>
-		{#if day.missed}<span class="badge">{t('home.missed')}</span>{/if}
-		{#if day.finished}<span class="badge done">{t('home.done')}</span>{/if}
-	</header>
-
-	{#if day.finished}
-		{@const s = day.finished}
-		<dl class="stats">
-			<div>
-				<dt>{t('stat.time')}</dt>
-				<dd>{duration(Date.parse(s.finishedAt ?? s.startedAt) - Date.parse(s.startedAt))}</dd>
-			</div>
-			<div>
-				<dt>{t('stat.sets')}</dt>
-				<dd>{setsDone(s)}</dd>
-			</div>
-			<div>
-				<dt>{t('stat.volume')}</dt>
-				<dd>
-					{volume[0]}
-					<small>{volume[1]}</small>
-				</dd>
-			</div>
-		</dl>
-		<a class="btn" href={resolve(`/summary?id=${s.id}`)}>{t('home.seeSummary')}</a>
-	{:else if routine}
-		<ol class="exercises">
-			{#each routine.blocks as block (block.id)}
-				<li class:superset={block.cards.length > 1}>
-					{#each block.cards as card (card.id)}
-						<div class="ex">
-							<span class="ex-name">{cardTitle(card, lookup)}</span>
-							<span class="ex-meta">
-								{card.target
-									? targetSummary(card.target, app.exercise(card.target.exerciseId))
-									: t('home.pickOne')}
-							</span>
-						</div>
-					{/each}
-				</li>
-			{:else}
-				<li class="muted">{t('home.noCards')}</li>
-			{/each}
-		</ol>
-		<button
-			type="button"
-			class="btn primary big"
-			disabled={!!app.activeSession || routine.blocks.length === 0}
-			onclick={() => start(routine.id)}
-		>
-			{t('home.start')}
-		</button>
-		<div class="row pair">
-			{#if !day.past}
-				<button type="button" class="btn" onclick={() => (planOpen = true)}>
-					<span aria-hidden="true">⇄</span>
-					{t('home.swap')}
-				</button>
-			{/if}
-			{#if days.some((d) => canDrop(day, d))}
-				<button type="button" class="btn" onclick={() => (moveOpen = true)}>
-					<span aria-hidden="true">→</span>
-					{t('home.moveDay')}
-				</button>
-			{/if}
-		</div>
-	{:else}
-		<p class="muted">{t('home.nothing')}</p>
-		<div class="row">
-			{#if !day.past}
-				<button type="button" class="btn primary" onclick={() => (planOpen = true)}>
-					{t('home.pickRoutine')}
-				</button>
-			{/if}
-		</div>
-	{/if}
-</section>
-
-{#if app.routines.length > 0}
+<div class="views">
 	<button
 		type="button"
-		class="other"
-		disabled={!!app.activeSession}
-		onclick={() => (startOpen = true)}
+		class="icon-btn step"
+		aria-label={t(`home.prev.${view}`)}
+		onclick={() => step(-1)}
 	>
-		{t('home.startOther')}
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
 	</button>
+	<div class="switch" role="group" aria-label={t('home.view')}>
+		{#each VIEWS as option (option)}
+			<button type="button" aria-pressed={view === option} onclick={() => switchView(option)}>
+				{t(`home.view.${option}`)}
+			</button>
+		{/each}
+	</div>
+	<button
+		type="button"
+		class="icon-btn step"
+		aria-label={t(`home.next.${view}`)}
+		onclick={() => step(1)}
+	>
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+	</button>
+</div>
+
+{#if view === 'month'}
+	<MonthGrid
+		days={monthDays}
+		label={`${title} ${subtitle}`}
+		onpick={openDay}
+		onswipe={step}
+		{direction}
+	/>
+	<p class="month-done muted">{t('home.monthDone', { count: monthDone })}</p>
+{:else}
+	<WeekStrip {days} {selected} onselect={pickDay} onmove={move} onswipe={step} {direction} />
+
+	<section class="preview card" style:--accent={day.finished?.color ?? routine?.color ?? '#E6E0D6'}>
+		<header class="ph">
+			<span class="eyebrow">
+				{day.today
+					? t('home.dayToday', { day: cap(weekdayName(day.index, 'long')) })
+					: cap(weekdayName(day.index, 'long'))}
+			</span>
+			<h2>
+				{#if day.finished}
+					{day.finished.routineName}
+				{:else if routine}
+					{routine.name || t('home.untitled')}
+				{:else}
+					{t('home.rest')}
+				{/if}
+			</h2>
+			{#if day.missed}<span class="badge">{t('home.missed')}</span>{/if}
+			{#if day.finished}<span class="badge done">{t('home.done')}</span>{/if}
+		</header>
+
+		{#if day.finished}
+			{@const s = day.finished}
+			<dl class="stats">
+				<div>
+					<dt>{t('stat.time')}</dt>
+					<dd>{duration(Date.parse(s.finishedAt ?? s.startedAt) - Date.parse(s.startedAt))}</dd>
+				</div>
+				<div>
+					<dt>{t('stat.sets')}</dt>
+					<dd>{setsDone(s)}</dd>
+				</div>
+				<div>
+					<dt>{t('stat.volume')}</dt>
+					<dd>
+						{volume[0]}
+						<small>{volume[1]}</small>
+					</dd>
+				</div>
+			</dl>
+			<a class="btn" href={resolve(`/summary?id=${s.id}`)}>{t('home.seeSummary')}</a>
+		{:else if routine}
+			<ol class="exercises">
+				{#each routine.blocks as block (block.id)}
+					<li class:superset={block.cards.length > 1}>
+						{#each block.cards as card (card.id)}
+							<div class="ex">
+								<span class="ex-name">{cardTitle(card, lookup)}</span>
+								<span class="ex-meta">
+									{card.target
+										? targetSummary(card.target, app.exercise(card.target.exerciseId))
+										: t('home.pickOne')}
+								</span>
+							</div>
+						{/each}
+					</li>
+				{:else}
+					<li class="muted">{t('home.noCards')}</li>
+				{/each}
+			</ol>
+			<button
+				type="button"
+				class="btn primary big"
+				disabled={!!app.activeSession || routine.blocks.length === 0}
+				onclick={() => start(routine.id)}
+			>
+				{t('home.start')}
+			</button>
+			<div class="row pair">
+				{#if !day.past}
+					<button type="button" class="btn" onclick={() => (planOpen = true)}>
+						<span aria-hidden="true">⇄</span>
+						{t('home.swap')}
+					</button>
+				{/if}
+				{#if days.some((d) => canDrop(day, d))}
+					<button type="button" class="btn" onclick={() => (moveOpen = true)}>
+						<span aria-hidden="true">→</span>
+						{t('home.moveDay')}
+					</button>
+				{/if}
+			</div>
+		{:else}
+			<p class="muted">{t('home.nothing')}</p>
+			<div class="row">
+				{#if !day.past}
+					<button type="button" class="btn primary" onclick={() => (planOpen = true)}>
+						{t('home.pickRoutine')}
+					</button>
+				{/if}
+			</div>
+		{/if}
+	</section>
+
+	{#if app.routines.length > 0}
+		<button
+			type="button"
+			class="other"
+			disabled={!!app.activeSession}
+			onclick={() => (startOpen = true)}
+		>
+			{t('home.startOther')}
+		</button>
+	{/if}
 {/if}
 
 <RoutinePicker
@@ -244,9 +391,75 @@
 		margin-bottom: 14px;
 	}
 
+	.range-row {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 40px;
+	}
+
 	.range {
-		margin-top: 4px;
 		font-weight: 650;
+	}
+
+	.today {
+		min-height: 32px;
+		padding: 0 12px;
+		font-size: 14px;
+		font-weight: 800;
+		box-shadow: 2px 2px 0 var(--line);
+	}
+
+	.views {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 6px;
+		margin-bottom: 14px;
+	}
+
+	.step svg {
+		width: 22px;
+		height: 22px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.8;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.switch {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		padding: 3px;
+		border: var(--border);
+		border-radius: 999px;
+		background: var(--paper);
+		box-shadow: var(--shadow);
+	}
+
+	.switch button {
+		min-height: 40px;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		font-weight: 800;
+		font-size: 15px;
+		color: var(--ink-soft);
+		transition:
+			background-color 160ms var(--ease),
+			color 160ms var(--ease);
+	}
+
+	.switch button[aria-pressed='true'] {
+		background: var(--ink);
+		color: var(--bg);
+	}
+
+	.month-done {
+		margin-top: 12px;
+		text-align: center;
+		font-weight: 700;
 	}
 
 	.menu {
