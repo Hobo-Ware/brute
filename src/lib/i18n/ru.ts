@@ -437,6 +437,7 @@ export const ru: Record<Key, Message> = {
 	'cloud.encrypted': 'Зашифровано на этом телефоне',
 	'cloud.notEncrypted': 'Телефон не умеет шифровать копию. Её защищает только аккаунт.',
 	'cloud.backUpNow': 'Сохранить сейчас',
+	'cloud.signOut': 'Выйти',
 	'cloud.working': 'Подождите...',
 	'cloud.turnOff': 'Выключить копирование',
 	'cloud.turnOffAsk': 'Копия будет удалена с сервера.',

@@ -177,6 +177,16 @@ describe('signing in through the shared server', () => {
 		expect(calls.map((c) => c.method)).toEqual(['GET']);
 	});
 
+	it('sends the phone to the sign-out page and keeps the local backup settings', async () => {
+		await enable(true);
+		cloud.signOut();
+		expect(assigned).toEqual([
+			`https://auth.hoboware.dev/sign-out?return_to=${encodeURIComponent('https://brute.hoboware.dev/app/')}`
+		]);
+		expect(cloud.enabled).toBe(true);
+		expect(calls).toEqual([]);
+	});
+
 	it('turns backup on and uploads when the account has no backup yet', async () => {
 		reply = () =>
 			calls.length === 1

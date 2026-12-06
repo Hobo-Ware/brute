@@ -235,6 +235,14 @@
 							{t('cloud.turnOff')}
 						</button>
 					{/if}
+					<button
+						type="button"
+						class="btn ghost"
+						disabled={cloud.busy !== null}
+						onclick={() => cloud.signOut()}
+					>
+						{t('cloud.signOut')}
+					</button>
 				{/if}
 				<p class="muted small status" role="status">
 					{cloud.error ? t(CLOUD_ERRORS[cloud.error]) : ''}
