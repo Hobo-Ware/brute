@@ -259,6 +259,11 @@ for (const width of [360, 430]) {
 
 			await open(page, '/');
 			await shot('home-done');
+			await page.getByRole('button', { name: 'Следующая неделя' }).click();
+			await expect(page.getByRole('heading', { level: 1 })).toHaveText('Через неделю');
+			await shot('home-next-week');
+			await page.getByRole('button', { name: 'Месяц', exact: true }).click();
+			await shot('home-month');
 			expect(errors).toEqual([]);
 		});
 	});

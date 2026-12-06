@@ -116,6 +116,11 @@ for (const width of [360, 430]) {
 
 			await open(page, '/');
 			await check(page, 'home-done', width);
+			await page.getByRole('button', { name: 'Next week' }).click();
+			await expect(page.getByRole('heading', { level: 1 })).toHaveText('Next week');
+			await check(page, 'home-next-week', width);
+			await page.getByRole('button', { name: 'Month', exact: true }).click();
+			await check(page, 'home-month', width);
 			expect(errors).toEqual([]);
 		});
 	});

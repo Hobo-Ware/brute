@@ -51,6 +51,7 @@
 
 	onNavigate((navigation) => {
 		if (!document.startViewTransition) return;
+		if (navigation.from?.url.pathname === navigation.to?.url.pathname) return;
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		return new Promise((done) => {
 			document.startViewTransition(async () => {

@@ -1,5 +1,5 @@
 import type { Schedule, Session, Weekday } from '../model/types.ts';
-import { localDay, plannedFor, setOverride, weekDays, weekStart } from './dates.ts';
+import { addDays, localDay, plannedFor, setOverride, weekDays, weekStart } from './dates.ts';
 
 export interface DayInfo {
 	day: string;
@@ -11,12 +11,24 @@ export interface DayInfo {
 	missed: boolean;
 }
 
-export function weekView(schedule: Schedule, sessions: Session[], now: Date): DayInfo[] {
+export interface MonthDay extends DayInfo {
+	inMonth: boolean;
+}
+
+interface ViewInput {
+	schedule: Schedule;
+	sessions: readonly Session[];
+	now: Date;
+	shown: Date;
+}
+
+export function weekView({ schedule, sessions, now, shown }: ViewInput): DayInfo[] {
 	const today = localDay(now);
-	const week = weekStart(now);
-	return weekDays(now).map((day, i) => {
+	const week = weekStart(shown);
+	const pastWeek = week < weekStart(now);
+	return weekDays(shown).map((day, i) => {
 		const index = i as Weekday;
-		const routineId = plannedFor(schedule, week, index);
+		const routineId = pastWeek ? null : plannedFor(schedule, week, index);
 		const finished =
 			sessions
 				.filter((s) => s.date === day && s.finishedAt)
@@ -32,6 +44,20 @@ export function weekView(schedule: Schedule, sessions: Session[], now: Date): Da
 			missed: past && routineId !== null && finished === null
 		};
 	});
+}
+
+export function monthView(input: ViewInput): MonthDay[] {
+	const year = input.shown.getFullYear();
+	const monthIndex = input.shown.getMonth();
+	const month = localDay(new Date(year, monthIndex, 1)).slice(0, 7);
+	const lastDay = localDay(new Date(year, monthIndex + 1, 0));
+	const days: MonthDay[] = [];
+	for (let d = new Date(year, monthIndex, 1); weekStart(d) <= lastDay; d = addDays(d, 7)) {
+		for (const day of weekView({ ...input, shown: d })) {
+			days.push({ ...day, inMonth: day.day.startsWith(month) });
+		}
+	}
+	return days;
 }
 
 export function canDrag(from: DayInfo): boolean {

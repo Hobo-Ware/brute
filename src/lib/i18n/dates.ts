@@ -28,3 +28,7 @@ export function dayMonthYear(day: string): string {
 		year: 'numeric'
 	});
 }
+
+export function monthName(d: Date): string {
+	return new Intl.DateTimeFormat(locale(), { month: 'long' }).format(d);
+}

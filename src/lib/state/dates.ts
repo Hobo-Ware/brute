@@ -54,3 +54,13 @@ export function setUsual(
 	else delete schedule.usual[day];
 	if (schedule.overrides[week]) delete schedule.overrides[week][day];
 }
+
+export function firstOfMonth(d: Date, offset = 0): Date {
+	return new Date(d.getFullYear(), d.getMonth() + offset, 1);
+}
+
+export function weekOffset(from: Date, to: Date): number {
+	const days =
+		(parseDay(weekStart(to)).getTime() - parseDay(weekStart(from)).getTime()) / 86_400_000;
+	return Math.round(days / 7);
+}
