@@ -111,7 +111,7 @@
 		border-bottom: 0;
 		border-radius: 26px 26px 0 0;
 		padding-bottom: var(--safe-bottom);
-		animation: rise 260ms var(--spring);
+		animation: rise 260ms var(--ease);
 	}
 
 	dialog.closing .panel {
