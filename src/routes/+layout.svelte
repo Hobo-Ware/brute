@@ -76,7 +76,6 @@
 	.shell {
 		width: min(100%, var(--col));
 		margin: 0 auto;
-		min-height: 100dvh;
 		padding: calc(16px + var(--safe-top)) 16px 32px;
 	}
 
