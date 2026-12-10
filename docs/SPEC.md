@@ -59,7 +59,8 @@ A bottom bar with three tabs:
 2. **Routines** (builder and exercise library)
 3. **Me** (phase, body diary and phase timeline, section 10b)
 
-A small menu on the home screen holds backup, restore and the cloud backup.
+A small menu on the home screen holds backup, restore, the cloud backup, the
+rest timer sound and the default rest times (section 5).
 
 ## 4. This week
 
@@ -123,8 +124,8 @@ section 9.
 | Sets | 1 to 10 | 3 |
 | Reps | one number, or a range such as 10-12 | 10 |
 | Weight | kg per set. "Apply to all" is the default, single sets can differ | empty |
-| Rest between sets | 0:30 to 5:00 in 15s steps | 2:30 |
-| Rest after card | same range, shown as a pill below the card | 2:30 |
+| Rest between sets | 0:30 to 5:00 in 15s steps | the menu's default, 2:30 at first |
+| Rest after card | same range, shown as a pill below the card | the menu's default, 2:30 at first |
 | Priority | star toggle | off |
 | Optional | "bonus" badge | off |
 | Gear chips | Straps (unset / with / without), Belt, Band | unset, off, off |
@@ -132,6 +133,10 @@ section 9.
 | Side mode | Both, Each leg, Each arm | from library |
 | Lead side | Left first, Right first | Left first |
 | Alternative | one linked exercise with its own sets, reps and weight | none |
+
+The menu sets the default rest between sets and rest after card for new
+cards. **Use for all routines** (after a confirm) also sets both times on every
+card of every routine.
 
 - A rep range is stored as `repMin` and `repMax`. One number means both are equal.
 - Turning **Priority** on for a card with one rep number sets the range to

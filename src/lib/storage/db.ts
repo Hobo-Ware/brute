@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { currentPhase, emptyPhaseTargets, previousDay } from '../body/phases.ts';
-import { emptySchedule } from '../model/factory.ts';
+import { DEFAULT_REST_SEC, emptySchedule } from '../model/factory.ts';
 import { LIBRARY } from '../model/library.ts';
 import type {
 	Backup,
@@ -24,6 +24,8 @@ export interface Settings {
 	workoutOpen: boolean;
 	language: Lang | null;
 	installHidden: boolean;
+	restBetweenSec: number;
+	restAfterSec: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -32,7 +34,9 @@ export const DEFAULT_SETTINGS: Settings = {
 	activeSessionId: null,
 	workoutOpen: false,
 	language: null,
-	installHidden: false
+	installHidden: false,
+	restBetweenSec: DEFAULT_REST_SEC,
+	restAfterSec: DEFAULT_REST_SEC
 };
 
 interface MetaRow {

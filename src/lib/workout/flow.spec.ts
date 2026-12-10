@@ -206,7 +206,7 @@ describe('during the workout', () => {
 	});
 
 	it('fills an open slot during the workout, and open slots are optional', () => {
-		const slot = newCard(null, { muscle: 'back', label: 'Back, pick one' });
+		const slot = newCard(null, { openSlot: { muscle: 'back', label: 'Back, pick one' } });
 		const s = start(routine([card('bench-press', 1)], [slot]));
 		expect(s.blocks[1].logs[0].sets).toEqual([]);
 		s.blocks[0].logs[0].completedAt = at(1);

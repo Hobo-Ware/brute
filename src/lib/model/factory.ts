@@ -75,14 +75,24 @@ export function newTarget(exercise: Exercise, sets = DEFAULT_SETS): Target {
 	};
 }
 
-export function newCard(exercise: Exercise | null, openSlot: OpenSlot | null = null): Card {
+export type RestTimes = Pick<Card, 'restBetweenSec' | 'restAfterSec'>;
+
+export const DEFAULT_REST: RestTimes = {
+	restBetweenSec: DEFAULT_REST_SEC,
+	restAfterSec: DEFAULT_REST_SEC
+};
+
+export function newCard(
+	exercise: Exercise | null,
+	{ openSlot = null, rest = DEFAULT_REST }: { openSlot?: OpenSlot | null; rest?: RestTimes } = {}
+): Card {
 	return {
 		id: uid(),
 		target: exercise ? newTarget(exercise) : null,
 		openSlot,
 		alternative: null,
-		restBetweenSec: DEFAULT_REST_SEC,
-		restAfterSec: DEFAULT_REST_SEC,
+		restBetweenSec: rest.restBetweenSec,
+		restAfterSec: rest.restAfterSec,
 		priority: false,
 		optional: openSlot !== null,
 		straps: 'unset',

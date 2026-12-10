@@ -1,4 +1,4 @@
-import { newBlock, uid } from '../model/factory.ts';
+import { newBlock, uid, type RestTimes } from '../model/factory.ts';
 import type { Block, Card, Routine } from '../model/types.ts';
 
 interface Placed {
@@ -126,4 +126,13 @@ export function removeCard(routine: Routine, cardId: string): void {
 
 export function addCards(routine: Routine, cards: Card[]): void {
 	routine.blocks.push(...cards.map((c) => newBlock([c])));
+}
+
+export function setRestEverywhere(routine: Routine, rest: RestTimes): boolean {
+	const cards = routine.blocks.flatMap((b) => b.cards);
+	const changed = cards.some(
+		(c) => c.restBetweenSec !== rest.restBetweenSec || c.restAfterSec !== rest.restAfterSec
+	);
+	for (const card of cards) Object.assign(card, rest);
+	return changed;
 }
