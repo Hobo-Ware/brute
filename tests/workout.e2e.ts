@@ -295,6 +295,26 @@ test('a finished workout can be deleted from its summary', async ({ page }) => {
 	await expect(page.getByRole('link', { name: 'See summary' })).toHaveCount(0);
 });
 
+test('a finished workout can be deleted from the week view', async ({ page }) => {
+	await importBackup(page, demoBackup());
+	await startRoutine(page, 'Quick Pull');
+	await tapSet(page, 'Lat Pulldown', 1);
+	await page.getByRole('button', { name: 'Finish workout' }).click();
+	await page.getByRole('button', { name: 'Finish and see summary' }).click();
+	await expect(page).toHaveURL(/\/summary/);
+
+	await open(page, '/');
+	await expect(page.getByRole('link', { name: 'See summary' })).toBeVisible();
+	await page.getByRole('button', { name: 'Delete workout' }).click();
+	await page.getByRole('button', { name: 'Keep it' }).click();
+	await expect(page.getByRole('link', { name: 'See summary' })).toBeVisible();
+	await page.getByRole('button', { name: 'Delete workout' }).click();
+	await page.getByRole('button', { name: 'Delete', exact: true }).click();
+
+	await expect(page.getByRole('link', { name: 'See summary' })).toHaveCount(0);
+	await expect.poll(() => savedSessionCount(page)).toBe(0);
+});
+
 function savedWorkoutOpen(page: Page): Promise<boolean> {
 	return page.evaluate(async () => {
 		const req = indexedDB.open('brute');

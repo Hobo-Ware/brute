@@ -22,6 +22,8 @@ export const ru: Record<Key, Message> = {
 	'home.start': 'Начать тренировку',
 	'home.swap': 'Заменить',
 	'home.moveDay': 'Перенести',
+	'home.remove': 'Убрать с этого дня',
+	'home.deleteWorkout': 'Удалить тренировку',
 	'home.nothing': 'Ничего не запланировано. Отдыхай или выбери программу.',
 	'home.pickRoutine': 'Выбрать программу',
 	'home.startOther': 'Начать другую программу',

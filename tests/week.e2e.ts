@@ -74,6 +74,24 @@ test('a missed day shows as missed and can move to today through the menu', asyn
 	await page.screenshot({ path: 'test-results/shots/week-moved.png' });
 });
 
+test('a planned workout can be removed from its day, also once it is missed', async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-03-02T09:00:00+02:00'));
+	await newRoutine(page, 'Legs', ['Back Squat']);
+	await open(page, '/');
+	await page.getByRole('button', { name: 'Pick a routine' }).click();
+	await page.getByRole('button', { name: 'Legs' }).click();
+	await expect(page.getByRole('option', { name: 'Mon 2, Legs' })).toBeVisible();
+	await sheetsClosed(page);
+
+	await page.clock.setFixedTime(new Date('2026-03-04T09:00:00+02:00'));
+	await page.reload();
+	await page.getByRole('option', { name: /^Mon 2/ }).click();
+	await expect(page.getByRole('option', { name: 'Mon 2, Legs, missed' })).toBeVisible();
+	await page.getByRole('button', { name: 'Remove from this day' }).click();
+	await expect(page.getByRole('option', { name: 'Mon 2, rest' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Rest day' })).toBeVisible();
+});
+
 test('a rest time set in the menu goes on new exercises and, on request, on all routines', async ({
 	page
 }) => {

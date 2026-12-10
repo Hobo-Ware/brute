@@ -92,6 +92,9 @@ rest timer sound and the default rest times (section 5).
 - One routine per day. Dropping a pill on a planned day swaps the two.
 - A finished workout cannot be moved. Nothing can be dropped on a finished day.
 - A missed pill can be dragged to today or a later day.
+- A planned day's card has **Remove from this day**. It clears that day for
+  this week only, also once the day is missed. Past weeks show finished
+  workouts only, so there is nothing planned to remove there.
 
 ## 5. Routine builder
 
@@ -487,8 +490,9 @@ and targets, so editing a routine never rewrites history.
 
 - Every card has a **History** sheet: past sessions for its progress key, with
   date, weight, reps and rating.
-- A finished workout's summary has **Delete workout**. After a confirm it
-  removes that session for good: it leaves history and the next suggestions.
+- A finished workout's summary and its day card have **Delete workout**. After
+  a confirm it removes that session for good: it leaves history and the next
+  suggestions.
 - **Export** downloads a `Backup` JSON file. **Import** validates the whole
   file first, shows what it holds, and offers **Merge** (add by ID, keep what is
   already here) or **Replace** (after a clear confirm). A bad file changes

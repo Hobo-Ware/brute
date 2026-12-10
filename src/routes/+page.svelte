@@ -57,6 +57,7 @@
 	let planOpen = $state(false);
 	let startOpen = $state(false);
 	let moveOpen = $state(false);
+	let confirmDeleteId = $state<string | null>(null);
 
 	onMount(() => {
 		const tick = setInterval(() => (now = new Date()), 60_000);
@@ -158,6 +159,11 @@
 		if (everyWeek) setUsual(app.schedule, week, day.index, routineId);
 		else setOverride(app.schedule, week, day.index, routineId);
 		app.saveSchedule();
+	}
+
+	function deleteFinished(sessionId: string) {
+		app.deleteFinishedSession(sessionId);
+		confirmDeleteId = null;
 	}
 
 	async function start(routineId: string) {
@@ -280,6 +286,21 @@
 				</div>
 			</dl>
 			<a class="btn" href={resolve(`/summary?id=${s.id}`)}>{t('home.seeSummary')}</a>
+			{#if confirmDeleteId === s.id}
+				<p>{t('summary.deleteAsk')}</p>
+				<div class="row pair">
+					<button type="button" class="btn" onclick={() => (confirmDeleteId = null)}>
+						{t('summary.keep')}
+					</button>
+					<button type="button" class="btn danger" onclick={() => deleteFinished(s.id)}>
+						{t('summary.delete')}
+					</button>
+				</div>
+			{:else}
+				<button type="button" class="btn danger" onclick={() => (confirmDeleteId = s.id)}>
+					{t('home.deleteWorkout')}
+				</button>
+			{/if}
 		{:else if routine}
 			<ol class="exercises">
 				{#each routine.blocks as block (block.id)}
@@ -321,6 +342,9 @@
 					</button>
 				{/if}
 			</div>
+			<button type="button" class="btn danger" onclick={() => plan(null, false)}>
+				{t('home.remove')}
+			</button>
 		{:else}
 			<p class="muted">{t('home.nothing')}</p>
 			<div class="row">
