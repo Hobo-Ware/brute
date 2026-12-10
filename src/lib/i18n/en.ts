@@ -29,6 +29,8 @@ export const en = {
 	'home.start': 'Start workout',
 	'home.swap': 'Swap',
 	'home.moveDay': 'Move day',
+	'home.remove': 'Remove from this day',
+	'home.deleteWorkout': 'Delete workout',
 	'home.nothing': 'Nothing planned. Rest up, or pick something.',
 	'home.pickRoutine': 'Pick a routine',
 	'home.startOther': 'Start a different routine',
