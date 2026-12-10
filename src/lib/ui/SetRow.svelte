@@ -2,7 +2,7 @@
 	import { onDestroy } from 'svelte';
 	import Stepper from './Stepper.svelte';
 	import type { Mode, SetLog, Side } from '../model/types.ts';
-	import { clock, formatKg, minutesText, secondsText } from './format.ts';
+	import { clock, formatKg, minutesText, parseDecimal, secondsText } from './format.ts';
 	import { t } from '../i18n/index.svelte.ts';
 	import { vibrate } from './feedback.ts';
 
@@ -35,6 +35,16 @@
 		onchange,
 		onexpand
 	}: Props = $props();
+
+	function parseGrams(text: string): number | null {
+		const kg = parseDecimal(text);
+		return kg === null ? null : Math.round(kg * 1000);
+	}
+
+	function parseWhole(text: string): number | null {
+		const n = parseDecimal(text);
+		return n === null ? null : Math.round(n);
+	}
 
 	const sides = $derived<Side[]>(leadSide === 'left' ? ['left', 'right'] : ['right', 'left']);
 	const done = $derived(set.doneAt !== null);
@@ -190,6 +200,7 @@
 						value={set.weightG}
 						step={stepG}
 						emptyBelowMin
+						parse={parseGrams}
 						format={(v: number | null) => (v ? formatKg(v) : '-')}
 						onchange={(v: number | null) => {
 							set.weightG = v;
@@ -206,6 +217,7 @@
 						label={t('set.minutesLabel')}
 						value={set.minutes}
 						step={1}
+						parse={parseWhole}
 						min={1}
 						max={300}
 						onchange={(v: number | null) => {
@@ -222,6 +234,7 @@
 						label={t('set.secondsLabel', { n: index + 1 })}
 						value={set.seconds}
 						step={5}
+						parse={parseWhole}
 						min={0}
 						max={3600}
 						onchange={(v: number | null) => {
@@ -241,6 +254,7 @@
 							})}
 							value={sideReps(side)}
 							step={1}
+							parse={parseWhole}
 							min={0}
 							max={200}
 							onchange={(v: number | null) => {
@@ -259,6 +273,7 @@
 						label={t('set.repsLabel', { n: index + 1 })}
 						value={set.reps}
 						step={1}
+						parse={parseWhole}
 						min={0}
 						max={200}
 						onchange={(v: number | null) => {

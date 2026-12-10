@@ -12,6 +12,13 @@ export function clock(totalSec: number): string {
 	return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 }
 
+export function parseDecimal(text: string): number | null {
+	const cleaned = text.trim().replace(',', '.');
+	if (cleaned === '') return null;
+	const n = Number(cleaned);
+	return Number.isFinite(n) ? n : null;
+}
+
 export function repsLabel(min: number | null, max: number | null): string {
 	if (min === null) return '';
 	return max !== null && max !== min ? `${min}-${max}` : String(min);

@@ -179,6 +179,7 @@ export const en = {
 
 	'stepper.less': 'Less {label}',
 	'stepper.more': 'More {label}',
+	'stepper.type': 'Type {label}, now {value}',
 
 	'rest.timer': 'Rest timer',
 	'rest.label': 'Rest',
