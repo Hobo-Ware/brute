@@ -208,6 +208,7 @@ export const ru: Record<Key, Message> = {
 
 	'stepper.less': 'Меньше: {label}',
 	'stepper.more': 'Больше: {label}',
+	'stepper.type': 'Ввести: {label}, сейчас {value}',
 
 	'rest.timer': 'Таймер отдыха',
 	'rest.label': 'Отдых',

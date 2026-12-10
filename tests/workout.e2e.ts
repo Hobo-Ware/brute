@@ -243,6 +243,21 @@ test('starting the same routine again shows suggested weights and messages', asy
 	).toBeVisible();
 });
 
+test('tapping a set value lets you type any number', async ({ page }) => {
+	await importBackup(page, demoBackup());
+	await startRoutine(page, 'Quick Pull');
+	const pull = card(page, 'Lat Pulldown');
+	await expect(pull.getByRole('button', { name: /^Set 1: 30 kg × 8/ })).toBeVisible();
+	await pull.getByRole('button', { name: 'Edit set 1' }).click();
+	await pull.getByRole('button', { name: /^Type set 1 weight/ }).click();
+	await page.keyboard.type('41,5');
+	await page.keyboard.press('Enter');
+	await pull.getByRole('button', { name: /^Type set 1 reps/ }).click();
+	await page.keyboard.type('13');
+	await page.keyboard.press('Enter');
+	await expect(pull.getByRole('button', { name: /^Set 1: 41.5 kg × 13/ })).toBeVisible();
+});
+
 function savedSessionCount(page: Page): Promise<number> {
 	return page.evaluate(async () => {
 		const req = indexedDB.open('brute');
