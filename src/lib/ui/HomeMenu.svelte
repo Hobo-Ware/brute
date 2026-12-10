@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Sheet from './Sheet.svelte';
+	import RestDefaults from './RestDefaults.svelte';
 	import { tick } from 'svelte';
 	import { app } from '../state/app.svelte.ts';
 	import { install } from '../install/install.svelte.ts';
@@ -169,6 +170,8 @@
 				<span class="knob" aria-hidden="true"></span>
 			</button>
 		</section>
+
+		<RestDefaults />
 
 		<section class="group">
 			<span class="eyebrow">{t('cloud.title')}</span>

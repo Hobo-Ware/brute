@@ -91,7 +91,7 @@
 		if (!routine) return;
 		addCards(
 			routine,
-			list.map((e) => newCard(e))
+			list.map((e) => newCard(e, { rest: app.restDefaults }))
 		);
 		save();
 	}
@@ -99,7 +99,9 @@
 	function addSlot() {
 		if (!routine) return;
 		const label = t('routine.slotLabel', { muscle: muscleLabel(slotMuscle) });
-		addCards(routine, [newCard(null, { muscle: slotMuscle, label })]);
+		addCards(routine, [
+			newCard(null, { openSlot: { muscle: slotMuscle, label }, rest: app.restDefaults })
+		]);
 		save();
 		slotOpen = false;
 	}

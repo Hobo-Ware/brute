@@ -7,7 +7,7 @@ import {
 } from '../body/phases.ts';
 import { buildEdits, buildHistory, type ProgressContext } from '../engine/history.ts';
 import { DEFAULT_ACCENT } from '../model/colors.ts';
-import { emptySchedule, newBlock, uid } from '../model/factory.ts';
+import { emptySchedule, newBlock, uid, type RestTimes } from '../model/factory.ts';
 import type {
 	Backup,
 	BodyDay,
@@ -34,6 +34,7 @@ import {
 } from '../storage/db.ts';
 import { createSession } from '../workout/flow.ts';
 import { localDay } from './dates.ts';
+import { setRestEverywhere } from './routineOps.ts';
 
 class AppState {
 	ready = $state(false);
@@ -193,6 +194,20 @@ class AppState {
 	saveSchedule(): void {
 		const plain = $state.snapshot<Schedule>(this.schedule);
 		this.#saveMeta('schedule', plain);
+	}
+
+	get restDefaults(): RestTimes {
+		return {
+			restBetweenSec: this.settings.restBetweenSec,
+			restAfterSec: this.settings.restAfterSec
+		};
+	}
+
+	applyRestToAll(): void {
+		const rest = this.restDefaults;
+		for (const routine of this.routines) {
+			if (setRestEverywhere(routine, rest)) this.saveRoutine(routine);
+		}
 	}
 
 	saveSettings(patch: Partial<Settings>): void {

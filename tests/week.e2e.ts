@@ -74,6 +74,27 @@ test('a missed day shows as missed and can move to today through the menu', asyn
 	await page.screenshot({ path: 'test-results/shots/week-moved.png' });
 });
 
+test('a rest time set in the menu goes on new exercises and, on request, on all routines', async ({
+	page
+}) => {
+	await newRoutine(page, 'Legs', ['Back Squat', 'Leg Press']);
+	await expect(page.getByRole('button', { name: 'Rest 2:30, change' }).first()).toBeVisible();
+	await open(page, '/');
+	await page.getByRole('button', { name: 'Menu' }).click();
+	const menu = page.getByRole('dialog', { name: 'Menu' });
+	await menu.getByRole('button', { name: 'Less rest after card' }).click({ clickCount: 2 });
+	await expect(menu.getByRole('group', { name: 'rest after card' })).toContainText('2:00');
+	await menu.getByRole('button', { name: 'Use for all routines' }).click();
+	await menu.getByRole('button', { name: 'Set everywhere' }).click();
+	await expect(menu.getByRole('button', { name: 'Set on all routines' })).toBeDisabled();
+
+	await menu.getByRole('button', { name: 'Close' }).click();
+	await page.getByRole('link', { name: 'Routines' }).click();
+	await page.getByRole('link', { name: /Legs/ }).click();
+	await expect(page.getByRole('button', { name: 'Rest 2:00, change' }).first()).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Rest 2:30, change' })).toHaveCount(0);
+});
+
 async function swipe(page: Page, area: Locator, dx: number): Promise<void> {
 	const box = await area.boundingBox();
 	if (!box) throw new Error('no box');

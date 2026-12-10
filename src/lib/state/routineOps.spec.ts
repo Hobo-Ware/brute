@@ -9,6 +9,7 @@ import {
 	moveCard,
 	moveCardBy,
 	removeCard,
+	setRestEverywhere,
 	unlinkAll,
 	unlinkCard
 } from './routineOps.ts';
@@ -102,5 +103,21 @@ describe('routine builder operations', () => {
 	it('a block with one card is a normal card, two or more is a superset', () => {
 		const r: Routine = { id: 'x', name: 'x', color: '#FF7A6B', blocks: [newBlock([card('dip')])] };
 		expect(r.blocks[0].cards.length).toBe(1);
+	});
+
+	it('sets one rest time on every card and says whether anything changed', () => {
+		const r = routine();
+		linkWithNext(r, 0);
+		const rest = { restBetweenSec: 60, restAfterSec: 90 };
+		expect(setRestEverywhere(r, rest)).toBe(true);
+		const cards = r.blocks.flatMap((b) => b.cards);
+		expect(cards).toHaveLength(ids.length);
+		for (const c of cards) expect([c.restBetweenSec, c.restAfterSec]).toEqual([60, 90]);
+		expect(setRestEverywhere(r, rest)).toBe(false);
+	});
+
+	it('starts new cards with the given rest times', () => {
+		const c = newCard(LIBRARY[0], { rest: { restBetweenSec: 45, restAfterSec: 120 } });
+		expect([c.restBetweenSec, c.restAfterSec]).toEqual([45, 120]);
 	});
 });
